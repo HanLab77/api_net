@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="코드 에디터, 실행 결과, AI 튜터가 함께 있는 온라인 파이썬 학습 플랫폼" />
+    <meta name="theme-color" content="#6366F1" />
+    <title>Python Lab</title>
+  </head>
+  <body>
+    <div class="app" id="app" data-view="dashboard" data-tab="code">
+      <!-- =================== 사이드바 =================== -->
+      <aside class="sidebar" id="sidebar" aria-label="메뉴">
+        <div class="sidebar-brand">
+          <span class="brand-mark" aria-hidden="true"><span>&gt;_</span></span>
+          <span class="brand-text">
+            <span class="brand-name">Python Lab</span>
+            <span class="brand-sub">AI 코딩 클래스</span>
+          </span>
+        </div>
+
+        <nav class="side-nav" aria-label="주요 메뉴">
+          <a class="side-link" href="#/dashboard" data-view-link="dashboard" title="대시보드">
+            <svg class="icon"><use href="#i-dashboard"></use></svg><span>대시보드</span>
+          </a>
+          <a class="side-link" href="#/learn" data-view-link="learn" id="side-learn-link" title="학습하기">
+            <svg class="icon"><use href="#i-code"></use></svg><span>학습하기</span>
+          </a>
+        </nav>
+
+        <div class="side-section">
+          <div class="side-label">
+            <span>커리큘럼</span>
+            <span class="side-label-count" id="side-progress-text"></span>
+          </div>
+          <div class="curriculum" id="curriculum"></div>
+        </div>
+
+        <div class="side-level" id="side-level"></div>
+      </aside>
+      <div class="backdrop" id="backdrop" hidden></div>
+
+      <!-- =================== 본문 =================== -->
+      <div class="main">
+        <header class="topbar">
+          <button class="icon-btn" id="sidebar-toggle" type="button" aria-label="메뉴 열기·접기" aria-controls="sidebar">
+            <svg class="icon"><use href="#i-menu"></use></svg>
+          </button>
+          <div class="topbar-title" id="topbar-title"></div>
+
+          <div class="topbar-right">
+            <span class="runtime" id="runtime" data-state="loading" title="브라우저 안에서 동작하는 파이썬(Pyodide)">
+              <span class="runtime-dot" aria-hidden="true"></span>
+              <span id="runtime-text">Python 준비 중…</span>
+            </span>
+
+            <button class="teacher-badge" id="teacher-badge" type="button" hidden>
+              <svg class="icon"><use href="#i-bell-ring"></use></svg>
+              <span>선생님 호출 중</span>
+              <span class="teacher-badge-cancel">취소</span>
+            </button>
+
+            <span class="stat-pill tone-orange" id="streak-pill" title="연속 학습 일수">
+              <svg class="icon"><use href="#i-flame"></use></svg>
+              <b id="streak-count">0</b><span class="stat-pill-unit">일</span>
+            </span>
+            <span class="stat-pill tone-indigo" id="xp-pill" title="누적 경험치">
+              <svg class="icon"><use href="#i-zap"></use></svg>
+              <b id="xp-count">0</b><span class="stat-pill-unit">XP</span>
+            </span>
+
+            <div class="popover-wrap">
+              <button class="icon-btn" id="notif-button" type="button" aria-label="알림" aria-expanded="false" aria-controls="notif-panel">
+                <svg class="icon"><use href="#i-bell"></use></svg>
+                <span class="notif-dot" id="notif-dot" hidden></span>
+              </button>
+              <div class="popover notif-panel" id="notif-panel" hidden>
+                <div class="popover-head">
+                  <b>알림</b>
+                  <span class="popover-sub">성취와 학습 소식</span>
+                </div>
+                <ul class="notif-list" id="notif-list"></ul>
+              </div>
+            </div>
+
+            <button class="icon-btn" id="theme-toggle" type="button" aria-label="화면 테마 전환">
+              <svg class="icon icon-sun"><use href="#i-sun"></use></svg>
+              <svg class="icon icon-moon"><use href="#i-moon"></use></svg>
+            </button>
+
+            <div class="popover-wrap">
+              <button class="profile-btn" id="profile-button" type="button" aria-label="내 프로필" aria-expanded="false" aria-controls="profile-panel">
+                <span class="avatar" id="avatar"></span>
+                <span class="profile-meta">
+                  <b id="profile-name"></b>
+                  <small id="profile-level"></small>
+                </span>
+                <svg class="icon icon-sm"><use href="#i-chevron-down"></use></svg>
+              </button>
+              <div class="popover profile-panel" id="profile-panel" hidden>
+                <div class="profile-card" id="profile-card"></div>
+                <label class="field">
+                  <span>표시 이름</span>
+                  <input id="profile-name-input" type="text" maxlength="20" placeholder="이름 또는 닉네임" autocomplete="off" />
+                </label>
+                <p class="field-help">이름은 이 브라우저에만 저장돼요.</p>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        <!-- =================== 대시보드 =================== -->
+        <main class="view view-dashboard" id="view-dashboard" aria-label="학습 대시보드"></main>
+
+        <!-- =================== 학습 화면 =================== -->
+        <main class="view view-learn" id="view-learn" aria-label="학습">
+          <div class="lesson-bar">
+            <div class="popover-wrap lesson-picker-wrap">
+              <button class="lesson-picker" id="lesson-picker" type="button" aria-expanded="false" aria-controls="lesson-menu">
+                <span class="unit-icon" id="lesson-unit-icon"></span>
+                <span class="lesson-picker-text">
+                  <small id="problem-number"></small>
+                  <b id="lesson-picker-title"></b>
+                </span>
+                <svg class="icon icon-sm"><use href="#i-chevron-down"></use></svg>
+              </button>
+              <div class="popover lesson-menu" id="lesson-menu" hidden></div>
+            </div>
+
+            <div class="lesson-meta">
+              <span class="meta-chip" id="lesson-minutes"></span>
+              <span class="meta-chip tone-indigo" id="lesson-xp"></span>
+              <span class="meta-chip tone-green" id="problem-done" hidden>
+                <svg class="icon"><use href="#i-circle-check"></use></svg>미션 완료
+              </span>
+            </div>
+
+            <nav class="lesson-nav" aria-label="차시 이동">
+              <button class="btn btn-soft" id="prev-lesson" type="button">
+                <svg class="icon"><use href="#i-chevron-left"></use></svg><span>이전</span>
+              </button>
+              <button class="btn btn-primary" id="next-lesson" type="button">
+                <span>다음 차시</span><svg class="icon"><use href="#i-chevron-right"></use></svg>
+              </button>
+            </nav>
+          </div>
+
+          <div class="workspace">
+            <!-- 강의 + 미션 -->
+            <section class="pane pane-problem" data-pane="problem" aria-label="강의와 미션">
+              <div class="problem-scroll">
+                <header class="problem-head">
+                  <h1 class="problem-title" id="problem-title"></h1>
+                  <div class="goal">
+                    <span class="goal-icon"><svg class="icon"><use href="#i-target"></use></svg></span>
+                    <div>
+                      <p class="goal-label">학습 목표</p>
+                      <p class="goal-text" id="problem-goal"></p>
+                    </div>
+                  </div>
+                </header>
+
+                <section class="mission-card" id="mission-card">
+                  <div class="mission-head">
+                    <span class="mission-tag"><svg class="icon"><use href="#i-target"></use></svg>MISSION</span>
+                    <span class="mission-reward" id="mission-reward"></span>
+                  </div>
+                  <div class="prose mission-text" id="problem-mission"></div>
+                  <div class="examples" id="problem-examples"></div>
+                  <div class="mission-foot" id="mission-foot"></div>
+                </section>
+
+                <section class="lesson-section">
+                  <h2 class="section-title"><svg class="icon"><use href="#i-book"></use></svg>강의 설명</h2>
+                  <article class="prose" id="problem-body"></article>
+                </section>
+
+                <section class="lesson-section">
+                  <h2 class="section-title"><svg class="icon"><use href="#i-list"></use></svg>이번 차시 문법</h2>
+                  <ul class="chips" id="problem-concepts"></ul>
+                </section>
+              </div>
+            </section>
+
+            <!-- IDE: 에디터 + 결과 -->
+            <section class="pane pane-work" data-pane="code" id="work" aria-label="코드 작성과 실행">
+              <div class="ide-card editor-card" id="editor-card">
+                <div class="ide-head">
+                  <div class="ide-tabs">
+                    <span class="ide-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                    <span class="ide-tab">
+                      <svg class="icon"><use href="#i-code"></use></svg>
+                      <span>main.py</span>
+                    </span>
+                    <span class="save-state" id="save-state">자동 저장됨</span>
+                  </div>
+                  <div class="toolbar">
+                    <button class="ide-btn" id="reset-code" type="button" title="처음 코드로 되돌리기 (Ctrl+Z로 취소 가능)">
+                      <svg class="icon"><use href="#i-rotate"></use></svg><span class="hide-sm">초기화</span>
+                    </button>
+                    <button class="ide-btn ide-btn-grade" id="grade-button" type="button" title="채점하기 (Ctrl+Shift+Enter)">
+                      <svg class="icon"><use href="#i-clipboard"></use></svg><span>채점</span>
+                    </button>
+                    <button class="ide-btn ide-btn-run" id="run-button" type="button" title="실행 (Ctrl+Enter)">
+                      <svg class="icon icon-run"><use href="#i-play"></use></svg>
+                      <svg class="icon icon-stop"><use href="#i-stop"></use></svg>
+                      <span id="run-label">실행</span>
+                      <kbd class="hide-sm">Ctrl ↵</kbd>
+                    </button>
+                  </div>
+                </div>
+                <div class="editor-host" id="editor"></div>
+              </div>
+
+              <div class="splitter" id="splitter" role="separator" aria-orientation="horizontal" aria-label="에디터와 결과창 크기 조절" tabindex="0"></div>
+
+              <div class="io">
+                <div class="ide-card console-card">
+                  <div class="ide-head">
+                    <div class="ide-title">
+                      <svg class="icon"><use href="#i-terminal"></use></svg>
+                      <span>실행 결과</span>
+                      <span class="run-meta" id="run-meta"></span>
+                    </div>
+                    <button class="ide-icon-btn" id="clear-console" type="button" aria-label="결과 지우기" title="결과 지우기">
+                      <svg class="icon"><use href="#i-trash"></use></svg>
+                    </button>
+                  </div>
+                  <div class="console" id="console" role="log" aria-live="polite"></div>
+                </div>
+
+                <div class="ide-card stdin-card" id="stdin-card">
+                  <div class="ide-head">
+                    <label class="ide-title" for="stdin">
+                      <svg class="icon"><use href="#i-keyboard"></use></svg>
+                      <span>입력값</span>
+                    </label>
+                  </div>
+                  <textarea id="stdin" class="stdin" spellcheck="false" placeholder="input()에 들어갈 값을&#10;한 줄에 하나씩 적으세요"></textarea>
+                </div>
+              </div>
+            </section>
+
+            <!-- AI 학습 도우미 -->
+            <aside class="pane pane-tutor" data-pane="tutor" aria-label="AI 튜터">
+              <header class="tutor-head">
+                <div class="tutor-title">
+                  <span class="tutor-avatar" aria-hidden="true"><svg class="icon"><use href="#i-bot"></use></svg></span>
+                  <div>
+                    <h2>AI 튜터</h2>
+                    <p class="tutor-status">
+                      <span class="status-dot" id="tutor-status-dot"></span>
+                      <span id="tutor-status-text"></span>
+                    </p>
+                  </div>
+                </div>
+                <div class="toolbar">
+                  <button class="icon-btn icon-btn-sm" id="tutor-log" type="button" aria-label="API 요청·응답 보기" title="API 요청·응답 보기">
+                    <svg class="icon"><use href="#i-braces"></use></svg>
+                  </button>
+                  <button class="icon-btn icon-btn-sm" id="tutor-reset" type="button" aria-label="대화 초기화" title="대화 초기화">
+                    <svg class="icon"><use href="#i-rotate"></use></svg>
+                  </button>
+                </div>
+              </header>
+              <p class="tutor-status-detail" id="tutor-status-detail" hidden></p>
+
+              <div class="tutor-meter" id="tutor-meter"></div>
+
+              <div class="teacher-banner" id="teacher-banner" hidden>
+                <svg class="icon"><use href="#i-bell-ring"></use></svg>
+                <p id="teacher-banner-text"></p>
+                <button class="btn btn-sm" id="teacher-banner-button" type="button">선생님 호출</button>
+              </div>
+
+              <div class="tutor-messages" id="tutor-messages" aria-live="polite"></div>
+
+              <div class="tutor-quick">
+                <button class="chip-btn chip-btn-strong" id="tutor-hint" type="button">
+                  <svg class="icon"><use href="#i-bulb"></use></svg><span id="tutor-hint-label">힌트 받기</span>
+                </button>
+                <button class="chip-btn" type="button" data-tutor-ask="이 오류가 무슨 뜻인지 알려 주세요.">
+                  <svg class="icon"><use href="#i-help"></use></svg><span>오류 설명</span>
+                </button>
+                <button class="chip-btn" type="button" data-tutor-ask="제 코드에서 고쳐야 할 부분이 있는지 점검해 주세요.">
+                  <svg class="icon"><use href="#i-scan"></use></svg><span>코드 점검</span>
+                </button>
+              </div>
+
+              <form class="composer" id="tutor-form">
+                <textarea id="tutor-input" rows="1" placeholder="튜터에게 질문하기" title="Enter 전송 · Shift+Enter 줄바꿈" aria-label="튜터에게 보낼 메시지"></textarea>
+                <button class="send-btn" id="tutor-send" type="submit" aria-label="보내기">
+                  <svg class="icon"><use href="#i-send"></use></svg>
+                </button>
+              </form>
+            </aside>
+          </div>
+        </main>
+      </div>
+
+      <!-- 모바일 탭 (학습 화면) -->
+      <nav class="mobile-tabs" aria-label="화면 전환">
+        <button type="button" data-tab-target="problem"><svg class="icon"><use href="#i-book"></use></svg>강의·미션</button>
+        <button type="button" data-tab-target="code"><svg class="icon"><use href="#i-code"></use></svg>코드</button>
+        <button type="button" data-tab-target="tutor"><svg class="icon"><use href="#i-bot"></use></svg>AI 튜터</button>
+      </nav>
+    </div>
+
+    <!-- API 요청·응답 확인 창 -->
+    <dialog class="dialog" id="api-dialog" aria-labelledby="api-dialog-title">
+      <div class="dialog-head">
+        <div>
+          <h2 id="api-dialog-title">Responses API 요청·응답</h2>
+          <p>가장 최근에 보낸 요청과 받은 응답의 원문(JSON)입니다.</p>
+        </div>
+        <button class="icon-btn" type="button" data-close aria-label="닫기">
+          <svg class="icon"><use href="#i-x"></use></svg>
+        </button>
+      </div>
+      <div class="dialog-body" id="api-dialog-body"></div>
+    </dialog>
+
+    <!-- 레벨업 축하 창 -->
+    <dialog class="dialog celebrate-dialog" id="celebrate-dialog" aria-labelledby="celebrate-title">
+      <div class="celebrate" id="celebrate-body"></div>
+    </dialog>
+
+    <div class="toast-stack" id="toast-stack" role="status" aria-live="polite"></div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
