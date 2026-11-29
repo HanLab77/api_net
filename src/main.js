@@ -1,8 +1,4 @@
-import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css'
-import '@fontsource/jetbrains-mono/400.css'
-import '@fontsource/jetbrains-mono/600.css'
-import './style.css'
-
+// 학생 학습 화면 (index.js가 로그인을 확인한 뒤 불러옵니다. 글꼴·스타일도 index.js에서 불러옴)
 import { mountIconSprite, icon } from './icons.js'
 import { RUN_TIMEOUT_MS } from './config.js'
 import { COURSE, LESSONS, UNITS, learnedConcepts, lessonsOfUnit, unitOf } from './data/lessons.js'
@@ -14,7 +10,8 @@ import { renderMarkdown } from './markdown.js'
 import { createGame } from './game.js'
 import { renderDashboard } from './dashboard.js'
 import { burst, celebrate, setupPopover, toast } from './ui.js'
-import { load, save } from './storage.js'
+import { load, onRemoteChange, save } from './storage.js'
+import { logActivity } from './activity.js'
 
 mountIconSprite()
 
@@ -94,6 +91,7 @@ let teacherCall = load('teacherCall', null) // { lessonId } | null
 let index = clampIndex(load('lesson', 0))
 let view = 'dashboard'
 const lastRunText = {} // 차시별 최근 실행 결과 요약 (튜터에게 전달)
+const lastRunCode = {} // 차시별 최근 실행·채점 당시의 코드 (실행 후 코드가 바뀌었는지 튜터에게 알림)
 
 function clampIndex(i) {
   return Math.min(Math.max(Number(i) || 0, 0), LESSONS.length - 1)
@@ -205,12 +203,16 @@ const tutor = createTutor({
     learned: learnedConcepts(index),
     code: editor.getCode(),
     lastRun: lastRunText[lesson().id],
+    lastRunStale: lastRunCode[lesson().id] != null && lastRunCode[lesson().id] !== editor.getCode(),
     record: record(),
     teacherCalled: teacherCall?.lessonId === lesson().id,
   }),
   persist,
   onCallTeacher: () => setTeacherCall(teacherCall?.lessonId === lesson().id ? null : lesson().id),
-  onAnswered: () => game.recordAsk(),
+  onAnswered: () => {
+    game.recordAsk()
+    logActivity('ask', { lessonId: lesson().id, lessonTitle: lesson().title })
+  },
 })
 
 // =========================================================
@@ -371,7 +373,10 @@ function showLearn(i) {
   if (i !== index || !openedOnce) openLesson(i)
   setView('learn')
   renderChrome()
-  if (changed) game.visit(lesson().id)
+  if (changed) {
+    game.visit(lesson().id)
+    logActivity('visit', { lessonId: lesson().id, lessonTitle: lesson().title })
+  }
   document.title = `${index + 1}차시 ${lesson().title} · Python Lab`
 }
 
@@ -522,6 +527,7 @@ async function run() {
   output.flush()
   rec.runCount += 1
 
+  lastRunCode[item.id] = code
   if (result.ok) {
     if (!output.hasOutput()) output.append(notice('muted', '출력된 내용이 없어요. print()로 결과를 출력해 보세요.'))
     els.runMeta.textContent = `완료 · ${formatTime(result.elapsed)}`
@@ -533,7 +539,16 @@ async function run() {
   }
   persist()
   setBusy(null)
-  if (!result.stopped) game.recordRun(result.ok)
+  if (!result.stopped) {
+    game.recordRun(result.ok)
+    logActivity('run', {
+      lessonId: item.id,
+      lessonTitle: item.title,
+      ok: result.ok,
+      errorType: result.ok ? null : result.errorType,
+      code: clip(code, 2000),
+    })
+  }
   renderChrome()
 }
 
@@ -583,6 +598,18 @@ async function grade() {
   }
 
   lastRunText[item.id] = gradeSummary(results, passed, item.tests.length)
+  lastRunCode[item.id] = code
+  if (!stopped) {
+    logActivity('grade', {
+      lessonId: item.id,
+      lessonTitle: item.title,
+      ok: allPass,
+      passed,
+      total: item.tests.length,
+      firstClear: allPass && !rec.done,
+      code: clip(code, 2000),
+    })
+  }
 
   if (allPass) {
     const firstClear = !rec.done
@@ -801,12 +828,25 @@ function formatTime(ms) {
 // =========================================================
 
 function setTeacherCall(lessonId) {
-  teacherCall = lessonId ? { lessonId } : null
+  teacherCall = lessonId ? { lessonId, at: Date.now() } : null
   save('teacherCall', teacherCall)
   renderTeacherBadge()
   tutor.updateMeta()
-  if (lessonId) toast({ icon: 'bell-ring', tone: 'orange', title: '선생님을 호출했어요', body: '잠시만 기다려 주세요.' })
+  if (lessonId) {
+    toast({ icon: 'bell-ring', tone: 'orange', title: '선생님을 호출했어요', body: '잠시만 기다려 주세요.' })
+    const called = LESSONS.find((l) => l.id === lessonId)
+    logActivity('teacherCall', { lessonId, lessonTitle: called?.title })
+  }
 }
+
+// 교사 대시보드에서 '호출 해결'을 누르면 학생 화면에도 반영
+onRemoteChange('teacherCall', (value) => {
+  const resolved = teacherCall && !value
+  teacherCall = value
+  renderTeacherBadge()
+  tutor.updateMeta()
+  if (resolved) toast({ icon: 'circle-check', tone: 'green', title: '선생님이 호출을 확인했어요', body: '곧 도와주실 거예요.' })
+})
 
 function renderTeacherBadge() {
   els.teacherBadge.hidden = !teacherCall
@@ -977,4 +1017,5 @@ window.addEventListener('resize', () => {
 applyTheme(load('theme', null))
 initSplitter()
 setMobileTab('code')
+renderTeacherBadge()
 route()

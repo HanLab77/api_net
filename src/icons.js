@@ -6,6 +6,9 @@ import {
   ListChecks, Lock, Map, Menu, MessageCircle, MessageCircleQuestionMark, Milestone, Moon, PartyPopper,
   Pencil, Play, Rocket, RotateCcw, ScanSearch, Sparkle, Square, Star, Sun, Target, Terminal, Trash2,
   Trophy, X, Zap,
+  // 교사 대시보드
+  Activity, ChartNoAxesColumn, Download, ExternalLink, Eye, Hand, LogIn, LogOut, Monitor, RefreshCw, Search,
+  StickyNote, UserCheck, UserX, Users,
 } from 'lucide'
 
 const ICONS = {
@@ -62,13 +65,30 @@ const ICONS = {
   trophy: Trophy,
   x: X,
   zap: Zap,
+  activity: Activity,
+  chart: ChartNoAxesColumn,
+  download: Download,
+  external: ExternalLink,
+  eye: Eye,
+  hand: Hand,
+  login: LogIn,
+  logout: LogOut,
+  monitor: Monitor,
+  refresh: RefreshCw,
+  search: Search,
+  note: StickyNote,
+  'user-check': UserCheck,
+  'user-x': UserX,
+  users: Users,
 }
 
 const SVG_NS = 'http://www.w3.org/2000/svg'
 
 /** 앱 시작 시 한 번 호출: 문서에 아이콘 스프라이트를 붙입니다. */
 export function mountIconSprite() {
+  if (document.getElementById('icon-sprite')) return
   const sprite = document.createElementNS(SVG_NS, 'svg')
+  sprite.id = 'icon-sprite'
   sprite.setAttribute('aria-hidden', 'true')
   sprite.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden'
   for (const [name, node] of Object.entries(ICONS)) {

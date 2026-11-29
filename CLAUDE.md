@@ -15,3 +15,20 @@
 - Netlify 설정
   - Build command: `npm run build`
   - Publish directory: `dist`
+
+## 페이지와 주요 파일
+
+- `index.html` → `src/index.js`: Google 로그인 후 역할 확인. 학생은 학습 화면(`src/main.js`), 관리자는 `teacherMonitor.html`로 이동 (`?view=student`로 학생 화면 미리보기)
+- `teacherMonitor.html` → `src/admin.js`, `src/admin.css`: 교사 모니터링 대시보드
+- `src/firebaseConfig.js`: Firebase 초기화 (`VITE_FIREBASE_*` 환경 변수)
+- `src/cloud.js`: 로그인·관리자 확인·학생 기록 저장·로그인/활동 기록
+- `src/teacherMessages.js`: 학생 화면에서 교사 조언 메시지 실시간 수신·표시 (`users/{uid}/messages`, 교사는 `admin.js` 학생 상세에서 전송)
+- `src/storage.js`: 학생별 로컬 저장 + Firestore 자동 동기화 (`progress`, `game`, `lesson`, `teacherCall`)
+- `src/styles.css`: 공통·학생 화면 스타일
+- `firestore.rules`: Firestore 보안 규칙 (관리자 = `admins/{UID}` 또는 `admins/{소문자 이메일}` 문서)
+- 관리자 판별(`cloud.js` checkAdmin): `.env`의 `VITE_ADMIN_UIDS` 또는 위 admins 문서 중 하나
+
+## 주의
+
+- `import.meta.env`를 변수에 통째로 담지 않습니다. (모든 `VITE_` 값이 번들에 들어감)
+- 교사 페이지(`admin.js`)에서 `src/config.js`(OpenAI 키)를 import하지 않습니다. 공통 설정은 `src/settings.js`를 사용합니다.

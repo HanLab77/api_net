@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import { createReadStream } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { extname } from 'node:path'
@@ -39,8 +39,48 @@ function pyodideRuntime() {
   }
 }
 
-export default defineConfig({
-  plugins: [pyodideRuntime()],
+// 빌드할 때 필요한 환경 변수가 비어 있으면 빌드 로그에 경고를 남깁니다.
+// VITE_ 값은 빌드 시점에 코드에 들어가므로, Netlify에서는 사이트 설정의 Environment variables에
+// 값을 등록한 뒤 다시 배포해야 합니다. (.env.local은 GitHub에 올라가지 않음)
+const REQUIRED_ENV = [
+  'VITE_FIREBASE_API_KEY',
+  'VITE_FIREBASE_AUTH_DOMAIN',
+  'VITE_FIREBASE_PROJECT_ID',
+  'VITE_FIREBASE_APP_ID',
+  'VITE_OPENAI_API_KEY',
+]
+
+function checkEnv(mode) {
+  return {
+    name: 'check-env',
+    apply: 'build',
+    buildStart() {
+      const env = loadEnv(mode, process.cwd(), 'VITE_')
+      const missing = REQUIRED_ENV.filter((key) => !env[key]?.trim())
+      if (missing.length) {
+        this.warn(
+          `환경 변수가 비어 있어요: ${missing.join(', ')}
+` +
+            '  → Netlify: Site configuration → Environment variables에 등록한 뒤 다시 배포하세요.',
+        )
+      }
+    },
+  }
+}
+
+export default defineConfig(({ mode }) => ({
+  plugins: [pyodideRuntime(), checkEnv(mode)],
   optimizeDeps: { exclude: ['pyodide'] },
   worker: { format: 'es' },
-})
+  build: {
+    // 두 페이지를 함께 빌드: 메인(학생) / 교사 모니터링
+    rolldownOptions: {
+      input: {
+        main: fileURLToPath(new URL('./index.html', import.meta.url)),
+        teacher: fileURLToPath(new URL('./teacherMonitor.html', import.meta.url)),
+      },
+    },
+    // Pyodide·Firebase·CodeMirror가 커서 기본 경고 기준(500kB)을 넘지만 정상입니다.
+    chunkSizeWarningLimit: 800,
+  },
+}))

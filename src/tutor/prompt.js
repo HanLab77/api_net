@@ -29,12 +29,28 @@ const OUTPUT_RULES = `
 - 학생의 화면에는 "힌트 받기" 버튼과 "선생님 호출" 버튼이 있다.
 `.trim()
 
+// 에디터 코드는 질문할 때마다 자동으로 함께 전달됩니다.
+const CODE_RULES = `
+[학생 코드 확인 방법]
+- 학생이 코드 에디터에 작성한 코드는 질문할 때마다 아래 [학생의 현재 코드]에 자동으로 전달된다. 학생이 대화창에 코드를 붙여 넣지 않아도 너는 이미 코드를 볼 수 있다.
+- 학생에게 코드를 보여 달라거나 붙여 넣으라고 요청하지 않는다. 항상 아래 코드를 직접 읽고 답한다.
+- 대화 중 학생이 코드를 고쳤을 수 있다. 이전 대화에 나온 코드보다 아래 [학생의 현재 코드]를 최신 코드로 보고 기준으로 삼는다.
+- 코드의 특정 부분을 가리킬 때는 아래 표시된 줄 번호(예: "3번째 줄")를 사용한다.
+`.trim()
+
+// 줄 번호를 붙여 튜터가 "몇 번째 줄"로 정확히 가리킬 수 있게 합니다.
+function numberLines(code) {
+  const lines = code.replace(/\s+$/, '').split(/\r?\n/)
+  const width = String(lines.length).length
+  return lines.map((line, i) => `${String(i + 1).padStart(width, ' ')} | ${line}`).join('\n')
+}
+
 /**
  * 요청마다 바뀌는 수업·학생 상황을 지침 뒤에 붙입니다.
  * @param {object} ctx
  */
 export function buildInstructions(ctx) {
-  const { lessonNumber, lesson, learned, code, lastRun, hint, stuck } = ctx
+  const { lessonNumber, lesson, learned, code, lastRun, lastRunStale, hint, stuck } = ctx
 
   const hintLines = [`- 교사가 정한 힌트 상한: ${HINT_LIMIT}단계`, `- 지금까지 제공한 힌트 단계: ${hint.level}단계`]
   if (hint.requested) {
@@ -58,6 +74,8 @@ export function buildInstructions(ctx) {
 
 ${OUTPUT_RULES}
 
+${CODE_RULES}
+
 [현재 수업 정보]
 - 차시: ${lessonNumber}차시 「${lesson.title}」
 - 학습 목표: ${lesson.goal}
@@ -71,11 +89,15 @@ ${lesson.mission.trim()}
 ${hintLines.join('\n')}
 ${stuckLine}
 
-[학생의 현재 코드 (main.py)]
+[학생의 현재 코드 (main.py, 에디터에서 자동 전달, 줄 번호는 참고용)]
 \`\`\`python
-${code.trim() || '# (아직 작성한 코드 없음)'}
+${code.trim() ? numberLines(code) : '# (아직 작성한 코드 없음)'}
 \`\`\`
 
 [최근 실행 결과]
-${lastRun || '(아직 실행하지 않음)'}`
+${lastRun || '(아직 실행하지 않음)'}${
+    lastRun && lastRunStale
+      ? '\n※ 이 실행 결과는 학생이 코드를 고치기 전의 것이다. 현재 코드는 아직 실행하지 않았으므로, 결과가 다를 수 있음을 고려하고 필요하면 다시 실행해 보도록 안내한다.'
+      : ''
+  }`
 }
