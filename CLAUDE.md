@@ -23,6 +23,7 @@
 - `src/firebaseConfig.js`: Firebase 초기화 (`VITE_FIREBASE_*` 환경 변수)
 - `src/cloud.js`: 로그인·관리자 확인·학생 기록 저장·로그인/활동 기록
 - `src/teacherMessages.js`: 학생 화면에서 교사 조언 메시지 실시간 수신·표시 (`users/{uid}/messages`, 교사는 `admin.js` 학생 상세에서 전송)
+- `src/insights.js`: 교사 대시보드의 학생 학습 진단·AI 대화 분석 (규칙 기반, API 키 불필요)
 - `src/storage.js`: 학생별 로컬 저장 + Firestore 자동 동기화 (`progress`, `game`, `lesson`, `teacherCall`)
 - `src/styles.css`: 공통·학생 화면 스타일
 - `firestore.rules`: Firestore 보안 규칙 (관리자 = `admins/{UID}` 또는 `admins/{소문자 이메일}` 문서)

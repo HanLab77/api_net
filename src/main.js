@@ -854,7 +854,20 @@ function renderTeacherBadge() {
     const i = LESSONS.findIndex((l) => l.id === teacherCall.lessonId)
     els.teacherBadge.title = `${i + 1}차시에서 선생님을 호출했어요. 누르면 호출을 취소해요.`
   }
+  // 학습 화면 상단의 '선생님 호출' 버튼 (항상 표시)
+  const helpButton = document.getElementById('help-call')
+  if (helpButton) {
+    const calling = Boolean(teacherCall)
+    helpButton.classList.toggle('is-calling', calling)
+    helpButton.setAttribute('aria-pressed', String(calling))
+    document.getElementById('help-call-label').textContent = calling ? '호출 중 · 취소' : '선생님 호출'
+    helpButton.title = calling ? '선생님을 호출했어요. 누르면 호출을 취소해요.' : '막히면 선생님께 도움을 요청하세요'
+  }
 }
+
+document.getElementById('help-call')?.addEventListener('click', () => {
+  setTeacherCall(teacherCall ? null : lesson().id)
+})
 
 // =========================================================
 // 레이아웃 · 테마

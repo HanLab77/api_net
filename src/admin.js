@@ -40,6 +40,7 @@ import { COURSE, LESSONS, unitOf } from './data/lessons.js'
 import { STUCK_THRESHOLD } from './settings.js'
 import { mountIconSprite, icon } from './icons.js'
 import { renderMarkdown } from './markdown.js'
+import { MESSAGE_KINDS, evaluateStudent, evaluationText, messageKind } from './insights.js'
 import { toast } from './ui.js'
 import { load, save } from './storage.js'
 
@@ -174,6 +175,7 @@ function renderAll() {
   renderFilters()
   renderTable()
   if (state.selected) renderDrawer()
+  if ($('dx-dialog').open) renderDiagnosis()
 }
 
 function renderKpis() {
@@ -417,6 +419,9 @@ function renderSelection(rows = visibleStudents()) {
   $('bulk-message').disabled = n === 0
   $('bulk-count').hidden = n === 0
   $('bulk-count').textContent = n
+  $('bulk-diagnose').disabled = n === 0
+  $('diagnose-count').hidden = n === 0
+  $('diagnose-count').textContent = n
 }
 
 function toggleCheck(uid, on) {
@@ -493,6 +498,173 @@ async function sendBulkMessage() {
     bulkSending = false
     send.querySelector('span').textContent = '보내기'
     updateBulkDraft()
+  }
+}
+
+// =========================================================
+// 선택한 학생 진단
+// =========================================================
+
+// openLogs: 펼쳐 둔 차시별 AI 대화 로그 ('학생uid:차시id')
+const dxState = { uids: [], current: null, activity: new Map(), loading: false, openLogs: new Set() }
+
+async function openDiagnosis() {
+  const list = checkedStudents()
+  if (!list.length) return
+  dxState.uids = list.map((s) => s.uid)
+  dxState.current = list[0].uid
+  dxState.openLogs = new Set()
+  dxState.activity = new Map()
+  dxState.loading = true
+  renderDiagnosis()
+  $('dx-dialog').showModal()
+  $('dx-dialog-body').scrollTop = 0
+  const uids = [...dxState.uids]
+  try {
+    const snaps = await Promise.all(uids.map((uid) => getDocs(query(collection(db, 'activity'), where('uid', '==', uid)))))
+    snaps.forEach((snap, i) => dxState.activity.set(uids[i], snap.docs.map((d) => ({ ...d.data(), at: toMillis(d.data().at) }))))
+  } catch (err) {
+    console.error(err)
+    toast({ icon: 'alert', tone: 'rose', title: '활동 기록을 불러오지 못했어요', body: '진도·AI 대화만으로 진단했어요. ' + authErrorMessage(err) })
+  }
+  if (dxState.uids.join() !== uids.join()) return // 그 사이 다른 학생으로 다시 열었으면 무시
+  dxState.loading = false
+  if ($('dx-dialog').open) renderDiagnosis()
+}
+
+const dxStudents = () => dxState.uids.map((uid) => state.students.find((s) => s.uid === uid)).filter(Boolean)
+const dxEvaluate = (s) => evaluateStudent(s, dxState.loading ? null : (dxState.activity.get(s.uid) ?? []))
+const overallOf = (ev) => ev.metrics.reduce((n, m) => n + m.value, 0) / ev.metrics.length
+const levelChip = (v) => (v >= 0.75 ? { label: '상', tone: 'green' } : v >= 0.45 ? { label: '중', tone: 'orange' } : { label: '하', tone: 'rose' })
+
+function renderDiagnosis() {
+  const body = $('dx-dialog-body')
+  const list = dxStudents()
+  $('dx-dialog-sub').textContent = `선택한 학생 ${list.length}명 · ${
+    dxState.loading ? '활동 기록을 불러오는 중…' : '실습 결과 · 도움 요청 · AI 대화 기반 자동 분석 (참고용)'
+  }`
+  $('dx-dialog').querySelector('[data-dx-copy-all]').hidden = list.length < 2 || dxState.loading
+  if (!list.length) {
+    body.innerHTML = `<div class="empty">${icon('user-x')}<p>선택한 학생 정보를 찾을 수 없어요.</p></div>`
+    return
+  }
+  const evs = list.map((s) => ({ s, ev: dxEvaluate(s) }))
+  const current = evs.find((x) => x.s.uid === dxState.current) ?? evs[0]
+  const tabs =
+    evs.length > 1
+      ? `<div class="dx-tabs" role="tablist" aria-label="학생 선택">${evs
+          .map(
+            ({ s, ev }) => `
+          <button type="button" role="tab" class="dx-tab" data-dx-tab="${s.uid}" aria-selected="${s.uid === current.s.uid}">
+            ${avatar(s)}<span>${esc(s.name)}</span><span class="chip chip-xs tone-${ev.overallLevel.tone}">${ev.overallLevel.label}</span>
+          </button>`,
+          )
+          .join('')}</div>`
+      : ''
+  const scroll = body.scrollTop
+  body.innerHTML = `
+    ${evs.length > 1 ? groupSummaryHTML(evs) : ''}
+    ${tabs}
+    ${dxState.loading ? '<p class="loading">활동 기록을 불러오는 중이에요. 잠시 후 오류·실행 지표가 채워져요…</p>' : ''}
+    <div class="dx-detail">${diagnosisHTML(current.s, current.ev, { inDialog: true })}</div>`
+  body.scrollTop = scroll
+}
+
+/** 여러 학생을 선택했을 때의 그룹 요약 */
+function groupSummaryHTML(evs) {
+  const n = evs.length
+  const metrics = evs[0].ev.metrics.map((m, i) => {
+    const value = evs.reduce((sum, x) => sum + x.ev.metrics[i].value, 0) / n
+    return { label: m.label, value, level: levelChip(value) }
+  })
+
+  const concepts = new Map()
+  evs.forEach(({ s, ev }) =>
+    ev.weakConcepts.forEach((w) => {
+      const c = concepts.get(w.label) ?? { label: w.label, names: [] }
+      c.names.push(s.name)
+      concepts.set(w.label, c)
+    }),
+  )
+  const common = [...concepts.values()].sort((a, b) => b.names.length - a.names.length).slice(0, 8)
+  const shared = common.some((c) => c.names.length >= 2)
+
+  const errors = new Map()
+  evs.forEach(({ ev }) => ev.errorTypes.forEach((e) => errors.set(e.type, (errors.get(e.type) ?? 0) + e.count)))
+  const topErrors = [...errors.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4)
+
+  const attention = [...evs].sort((a, b) => overallOf(a.ev) - overallOf(b.ev)).slice(0, Math.min(3, n))
+  const levels = { 상: 0, 중: 0, 하: 0 }
+  evs.forEach(({ ev }) => (levels[ev.overallLevel.label] += 1))
+
+  return `
+    <section class="dx-group">
+      <div class="dx-group-head">
+        <h3>${icon('users')}선택한 학생 ${n}명 요약</h3>
+        <div class="dx-levels">
+          <span class="chip tone-green">상 ${levels['상']}명</span>
+          <span class="chip tone-orange">중 ${levels['중']}명</span>
+          <span class="chip tone-rose">하 ${levels['하']}명</span>
+        </div>
+      </div>
+      <div class="dx-metrics dx-metrics-4">
+        ${metrics
+          .map(
+            (m) => `
+          <div class="dx-metric tone-${m.level.tone}">
+            <div class="dx-metric-top"><span>${m.label} 평균</span><b>${m.level.label}</b></div>
+            <div class="bar tone-${m.level.tone}"><div class="bar-fill" style="width:${Math.max(4, Math.round(m.value * 100))}%"></div></div>
+            <small>${Math.round(m.value * 100)}점</small>
+          </div>`,
+          )
+          .join('')}
+      </div>
+      <div class="dx-group-cols">
+        <div>
+          <span class="dx-label">${shared ? '공통으로 보충이 필요한 개념' : '학생별 보충이 필요한 개념'}</span>
+          ${
+            common.length
+              ? `<ul class="dx-common">${common
+                  .map((c) => `<li><span class="chip tone-rose">${esc(c.label)}</span><small>${c.names.length}명 · ${esc(c.names.slice(0, 4).join(', '))}${c.names.length > 4 ? ' 외' : ''}</small></li>`)
+                  .join('')}</ul>`
+              : '<p class="muted">공통으로 두드러진 어려움이 없어요.</p>'
+          }
+          ${
+            topErrors.length
+              ? `<div class="dx-errors"><span class="dx-label">자주 나온 오류</span>${topErrors.map(([type, count]) => `<span class="dx-error"><b>${esc(type)}</b> ${count}회</span>`).join('')}</div>`
+              : ''
+          }
+        </div>
+        <div>
+          <span class="dx-label">먼저 살펴볼 학생</span>
+          <ol class="dx-attention">
+            ${attention
+              .map(
+                ({ s, ev }) => `
+              <li>
+                <button type="button" class="dx-attention-item" data-dx-tab="${s.uid}">
+                  ${avatar(s)}
+                  <span><b>${esc(s.name)}</b><small>${esc(ev.difficulties[0] ?? ev.tips[0] ?? '')}</small></span>
+                  <span class="chip chip-xs tone-${ev.overallLevel.tone}">${ev.overallLevel.label}</span>
+                </button>
+              </li>`,
+              )
+              .join('')}
+          </ol>
+        </div>
+      </div>
+    </section>`
+}
+
+async function copyDiagnosis(uids) {
+  const list = uids.map((uid) => state.students.find((s) => s.uid === uid)).filter(Boolean)
+  if (!list.length) return
+  const text = list.map((s) => evaluationText(s, dxEvaluate(s))).join('\n\n────────────────────\n\n')
+  try {
+    await navigator.clipboard.writeText(text)
+    toast({ icon: 'clipboard', tone: 'green', title: list.length > 1 ? `${list.length}명의 진단을 복사했어요` : '진단 내용을 복사했어요', body: '상담 기록이나 문서에 붙여 넣을 수 있어요.' })
+  } catch {
+    toast({ icon: 'alert', tone: 'rose', title: '복사하지 못했어요', body: '브라우저의 클립보드 권한을 확인해 주세요.' })
   }
 }
 
@@ -613,6 +785,8 @@ function renderDrawer() {
   const acts = drawerCache.activity
   const logs = drawerCache.logins
   const msgs = drawerCache.messages
+  const ev = evaluateStudent(s, acts)
+  drawerCache.evaluation = ev
   const unreadMsgs = msgs ? msgs.filter((m) => !m.readAt).length : 0
   body.innerHTML = `
     <header class="drawer-head">
@@ -641,6 +815,10 @@ function renderDrawer() {
       <div><dt>실행 · 질문</dt><dd>${s.runs}<small> · ${s.asks}</small></dd></div>
     </dl>
     <p class="drawer-dates">가입 ${fmtDateTime(s.createdAt)} · 마지막 로그인 ${fmtDateTime(s.lastLogin)} · 최근 활동 ${timeAgo(s.lastActive)}</p>
+
+    ${diagnosisHTML(s, ev)}
+
+    ${chatAnalysisHTML(ev)}
 
     <section class="drawer-section">
       <h3>${icon('map')}차시별 현황</h3>
@@ -703,6 +881,275 @@ function renderDrawer() {
     ta.focus()
     ta.setSelectionRange(...msgSelection)
   }
+}
+
+// ---------- 학습 진단 ----------
+
+/**
+ * @param {object} s 학생
+ * @param {object} ev evaluateStudent() 결과
+ * @param {{ inDialog?: boolean }} options inDialog: '학생 진단' 창에서 사용 (복사·상세 보기 버튼)
+ */
+function diagnosisHTML(s, ev, { inDialog = false } = {}) {
+  const list = (items, empty) => (items.length ? `<ul class="dx-list">${items.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : `<p class="muted">${empty}</p>`)
+  const actions = inDialog
+    ? `<button type="button" class="btn btn-sm" data-dx-copy="${s.uid}">${icon('clipboard')}복사</button>
+       <button type="button" class="btn btn-sm btn-soft" data-dx-open="${s.uid}">${icon('eye')}학생 상세</button>`
+    : `<button type="button" class="btn btn-sm" data-eval-copy>${icon('clipboard')}복사</button>
+       <button type="button" class="btn btn-sm" data-eval-note ${drawerCache.note === null ? 'disabled' : ''}>${icon('note')}메모에 추가</button>`
+  return `
+    <section class="drawer-section dx">
+      <div class="dx-head">
+        <h3>${icon('chart')}${inDialog ? `${esc(s.name)} 학습 진단` : '학습 진단'} <small>실습 결과 · 도움 요청 · AI 대화 기반 자동 분석 (참고용)</small></h3>
+        <div class="dx-actions">${actions}</div>
+      </div>
+      ${ev.activityLoaded ? '' : '<p class="loading">활동 기록을 불러오는 중이라 일부 지표가 빠져 있어요…</p>'}
+      <p class="dx-summary"><span class="chip tone-${ev.overallLevel.tone}">종합 ${ev.overallLevel.label}</span>${esc(ev.summary)}</p>
+
+      <div class="dx-metrics">
+        ${ev.metrics
+          .map(
+            (m) => `
+          <div class="dx-metric tone-${m.level.tone}">
+            <div class="dx-metric-top"><span>${m.label}</span><b>${m.level.label}</b></div>
+            <div class="bar tone-${m.level.tone}"><div class="bar-fill" style="width:${Math.max(4, Math.round(m.value * 100))}%"></div></div>
+            <small>${esc(m.desc)}</small>
+          </div>`,
+          )
+          .join('')}
+      </div>
+
+      ${
+        ev.weakConcepts.length
+          ? `<div class="dx-weak"><span class="dx-label">보충이 필요한 개념</span>${ev.weakConcepts
+              .map((w) => `<span class="chip tone-rose" title="${esc(w.reasons.join(' · '))}">${esc(w.label)}</span>`)
+              .join('')}</div>`
+          : ''
+      }
+
+      <div class="dx-cols">
+        <div class="dx-col tone-green"><h4>${icon('trophy')}잘하는 점</h4>${list(ev.strengths, '아직 판단할 기록이 부족해요.')}</div>
+        <div class="dx-col tone-rose"><h4>${icon('hand')}어려워하는 점</h4>${list(ev.difficulties, '두드러진 어려움이 보이지 않아요.')}</div>
+      </div>
+      <div class="dx-col dx-tips tone-indigo"><h4>${icon('bulb')}지도 제안</h4>${list(ev.tips, '')}</div>
+
+      ${inDialog ? lessonStatusHTML(s, ev) : ''}
+
+      ${
+        ev.errorTypes.length
+          ? `<div class="dx-errors"><span class="dx-label">자주 나온 오류</span>${ev.errorTypes
+              .slice(0, 5)
+              .map((e) => `<span class="dx-error"><b>${esc(e.type)}</b> ${e.count}회${e.concept ? ` <small>· ${esc(e.concept)}</small>` : ''}</span>`)
+              .join('')}</div>`
+          : ''
+      }
+    </section>`
+}
+
+/** 진단 창의 차시별 현황 표 (AI 대화가 있는 차시는 대화 로그를 펼쳐 볼 수 있음) */
+function lessonStatusHTML(s, ev) {
+  const STATUS = {
+    done: { label: '완료', tone: 'green' },
+    progress: { label: '진행 중', tone: 'orange' },
+    todo: { label: '미시작', tone: 'muted' },
+  }
+  const num = (v, warnAt = Infinity) => (v ? `<span class="${v >= warnAt ? 'is-warn' : ''}">${v}</span>` : '<span class="muted">-</span>')
+  const doneCount = ev.lessons.filter((l) => l.status === 'done').length
+  const progressCount = ev.lessons.filter((l) => l.status === 'progress').length
+  const chatOf = (id) => (Array.isArray(s.progress[id]?.chat) ? s.progress[id].chat : [])
+  const withLogs = ev.lessons.filter((l) => chatOf(l.id).length)
+  const allOpen = withLogs.length > 0 && withLogs.every((l) => dxState.openLogs.has(`${s.uid}:${l.id}`))
+  return `
+    <div class="dx-lessons">
+      <div class="dx-lessons-head">
+        <h4>${icon('map')}차시별 현황 <small>완료 ${doneCount} · 진행 중 ${progressCount} · 미시작 ${ev.lessons.length - doneCount - progressCount}</small></h4>
+        ${
+          withLogs.length
+            ? `<button type="button" class="btn btn-sm btn-soft" data-dx-log-all="${allOpen ? 'close' : 'open'}">${icon('bot')}${allOpen ? '대화 로그 모두 접기' : '대화 로그 모두 펼치기'}</button>`
+            : '<small class="muted">AI 튜터 대화 기록 없음</small>'
+        }
+      </div>
+      <div class="dx-lessons-wrap">
+        <table class="dx-lessons-table">
+          <thead>
+            <tr>
+              <th>차시</th><th>상태</th>
+              <th class="num">채점</th><th class="num">실행</th><th class="num">힌트</th><th class="num">막힘</th>
+              <th class="num">AI 질문</th><th class="num">오류</th><th class="num">호출</th><th>판단</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${ev.lessons
+              .map((l) => {
+                const st = STATUS[l.status]
+                const chat = chatOf(l.id)
+                const key = `${s.uid}:${l.id}`
+                const open = chat.length && dxState.openLogs.has(key)
+                return `
+                <tr class="${l.status === 'todo' ? 'is-todo' : ''} ${l.flag === 'difficult' ? 'is-difficult' : ''} ${open ? 'is-open' : ''}">
+                  <td><span class="dx-lnum">${l.index + 1}</span>${esc(l.title)}</td>
+                  <td><span class="chip chip-xs tone-${st.tone}">${st.label}</span></td>
+                  <td class="num">${num(l.attempts, 3)}</td>
+                  <td class="num">${num(l.runs)}</td>
+                  <td class="num">${num(l.hints, 2)}</td>
+                  <td class="num">${num(l.stuck, STUCK_THRESHOLD)}</td>
+                  <td class="num">${
+                    chat.length
+                      ? `<button type="button" class="dx-log-btn ${l.questions >= 3 ? 'is-warn' : ''}" data-dx-log="${l.id}" aria-expanded="${Boolean(open)}" title="AI 튜터 대화 로그 ${open ? '접기' : '보기'}">${icon('bot', 'icon icon-xs')}대화 ${l.questions}<span class="dx-log-caret">${open ? '▴' : '▾'}</span></button>`
+                      : num(l.questions, 3)
+                  }</td>
+                  <td class="num">${num(l.errors, 3)}</td>
+                  <td class="num">${num(l.calls, 1)}</td>
+                  <td>${
+                    l.flag === 'difficult'
+                      ? `<span class="chip chip-xs tone-rose">${icon('hand', 'icon icon-xs')}어려움</span>`
+                      : l.flag === 'strong'
+                        ? `<span class="chip chip-xs tone-green">${icon('zap', 'icon icon-xs')}한 번에 해결</span>`
+                        : ''
+                  }</td>
+                </tr>
+                ${open ? `<tr class="dx-log-row"><td colspan="10">${chatLogHTML(l, chat)}</td></tr>` : ''}`
+              })
+              .join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>`
+}
+
+/** 한 차시의 AI 튜터 대화 로그 (학생 질문 + 튜터 답변 전체) */
+function chatLogHTML(l, chat) {
+  const questions = chat.filter((m) => m.role === 'user').length
+  let turn = 0
+  return `
+    <div class="dx-log">
+      <p class="dx-log-head">
+        ${icon('bot')}<b>${l.index + 1}차시 「${esc(l.title)}」 AI 튜터 대화</b>
+        <small>질문 ${questions}개 · 메시지 ${chat.length}개 (차시별 최근 30개까지 저장)</small>
+      </p>
+      <ol class="dx-log-list">
+        ${chat
+          .map((m) => {
+            if (m.role === 'user') {
+              turn += 1
+              const kind = MESSAGE_KINDS[messageKind(m.content)]
+              return `
+                <li class="dx-log-item is-user">
+                  <div class="dx-log-meta"><span class="dx-log-turn">Q${turn}</span><span class="chip chip-xs tone-${kind.tone}">${icon(kind.icon, 'icon icon-xs')}${kind.label}</span></div>
+                  <div class="chat-msg chat-user">${esc(m.content)}</div>
+                </li>`
+            }
+            return `
+              <li class="dx-log-item is-tutor">
+                <div class="dx-log-meta"><span class="dx-log-turn">${icon('bot', 'icon icon-xs')}튜터</span></div>
+                <div class="chat-msg chat-assistant">${renderMarkdown(m.content, { breaks: true })}</div>
+              </li>`
+          })
+          .join('')}
+      </ol>
+    </div>`
+}
+
+// ---------- AI 튜터 대화 분석 ----------
+
+function chatAnalysisHTML(ev) {
+  const { totals, topics, lessons } = ev.chats
+  if (!totals.questions) {
+    return `
+      <section class="drawer-section">
+        <h3>${icon('bot')}AI 튜터 대화 분석</h3>
+        <p class="muted">아직 AI 튜터와 나눈 대화가 없어요.</p>
+      </section>`
+  }
+  const kinds = Object.entries(MESSAGE_KINDS)
+    .filter(([k]) => totals[k])
+    .map(([k, v]) => `<span class="chip tone-${v.tone}">${icon(v.icon, 'icon icon-xs')}${v.label} ${totals[k]}</span>`)
+    .join('')
+  const open = drawerCache.openChats ?? new Set()
+  return `
+    <section class="drawer-section">
+      <h3>${icon('bot')}AI 튜터 대화 분석 <small>질문 ${totals.questions}회 · ${lessons.length}개 차시</small></h3>
+      <div class="ca-kinds">${kinds}</div>
+      ${
+        topics.length
+          ? `<div class="ca-topics"><span class="dx-label">질문 주제</span>${topics
+              .map((t) => `<span class="chip ${t.warn ? 'tone-orange' : 'tone-muted'}">${esc(t.label)} ${t.count}</span>`)
+              .join('')}</div>`
+          : ''
+      }
+      <div class="ca-lessons">
+        ${lessons
+          .map(
+            ({ lesson, index, turns, kinds: k }) => `
+          <details class="ca-lesson" data-chat-lesson="${lesson.id}" ${open.has(lesson.id) ? 'open' : ''}>
+            <summary>
+              <span class="ca-num">${index + 1}</span>
+              <b>${esc(lesson.title)}</b>
+              <span class="ca-count">질문 ${turns.length}${k.hint ? ` · 힌트 ${k.hint}` : ''}${k.error ? ` · 오류 ${k.error}` : ''}</span>
+            </summary>
+            <ol class="ca-turns">
+              ${turns
+                .map(
+                  (t) => `
+                <li class="ca-turn">
+                  <div class="ca-q">
+                    <span class="chip chip-xs tone-${MESSAGE_KINDS[t.kind].tone}">${MESSAGE_KINDS[t.kind].label}</span>
+                    <p>${esc(t.text)}</p>
+                  </div>
+                  ${t.reply ? `<p class="ca-a">${icon('bot', 'icon icon-xs')}${esc(excerpt(t.reply))}</p>` : '<p class="ca-a muted">(답변 없음)</p>'}
+                </li>`,
+                )
+                .join('')}
+            </ol>
+            <button type="button" class="btn btn-sm btn-soft" data-chat="${lesson.id}">${icon('eye')}전체 대화 보기</button>
+          </details>`,
+          )
+          .join('')}
+      </div>
+    </section>`
+}
+
+/** 튜터 답변 미리보기: 마크다운 기호를 걷어내고 앞부분만 */
+function excerpt(text, max = 140) {
+  const plain = text
+    .replace(/```[\s\S]*?```/g, ' [코드] ')
+    .replace(/[*_`>#]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+  return plain.length > max ? `${plain.slice(0, max)}…` : plain
+}
+
+// 펼쳐 둔 차시별 대화는 화면이 다시 그려져도 펼친 상태 유지
+document.addEventListener(
+  'toggle',
+  (event) => {
+    const d = event.target
+    if (!d.matches?.('[data-chat-lesson]')) return
+    drawerCache.openChats ??= new Set()
+    if (d.open) drawerCache.openChats.add(d.dataset.chatLesson)
+    else drawerCache.openChats.delete(d.dataset.chatLesson)
+  },
+  true,
+)
+
+async function copyEvaluation() {
+  const s = state.students.find((x) => x.uid === state.selected)
+  if (!s || !drawerCache.evaluation) return
+  try {
+    await navigator.clipboard.writeText(evaluationText(s, drawerCache.evaluation))
+    toast({ icon: 'clipboard', tone: 'green', title: '진단 내용을 복사했어요', body: '상담 기록이나 문서에 붙여 넣을 수 있어요.' })
+  } catch {
+    toast({ icon: 'alert', tone: 'rose', title: '복사하지 못했어요', body: '브라우저의 클립보드 권한을 확인해 주세요.' })
+  }
+}
+
+async function addEvaluationToNote() {
+  const s = state.students.find((x) => x.uid === state.selected)
+  const ta = $('note-text')
+  if (!s || !drawerCache.evaluation || !ta || drawerCache.note === null) return
+  const text = evaluationText(s, drawerCache.evaluation)
+  ta.value = ta.value.trim() ? `${ta.value.trim()}\n\n${text}` : text
+  await saveNote()
 }
 
 function showCode(lessonId) {
@@ -929,6 +1376,8 @@ document.addEventListener('click', (event) => {
   if (chat) return showChat(chat.dataset.chat)
   if (t.closest('[data-close-drawer]')) return closeStudent()
   if (t.closest('#note-save')) return saveNote()
+  if (t.closest('[data-eval-copy]')) return copyEvaluation()
+  if (t.closest('[data-eval-note]')) return addEvaluationToNote()
   if (t.closest('#msg-send')) return sendMessage()
   const del = t.closest('[data-msg-delete]')
   if (del) return deleteMessage(del.dataset.msgDelete)
@@ -997,6 +1446,44 @@ $('student-sort').addEventListener('change', (e) => {
 })
 $('export-csv').addEventListener('click', exportCsv)
 $('bulk-message').addEventListener('click', openBulkMessage)
+$('bulk-diagnose').addEventListener('click', openDiagnosis)
+$('dx-dialog').addEventListener('click', (e) => {
+  const t = e.target
+  if (t === e.currentTarget || t.closest('[data-close]')) return $('dx-dialog').close()
+  const log = t.closest('[data-dx-log]')
+  if (log) {
+    const key = `${dxState.current}:${log.dataset.dxLog}`
+    if (dxState.openLogs.has(key)) dxState.openLogs.delete(key)
+    else dxState.openLogs.add(key)
+    return renderDiagnosis()
+  }
+  const logAll = t.closest('[data-dx-log-all]')
+  if (logAll) {
+    const s = state.students.find((x) => x.uid === dxState.current)
+    if (!s) return
+    for (const id of Object.keys(s.progress ?? {})) {
+      if (!Array.isArray(s.progress[id]?.chat) || !s.progress[id].chat.length) continue
+      if (logAll.dataset.dxLogAll === 'open') dxState.openLogs.add(`${s.uid}:${id}`)
+      else dxState.openLogs.delete(`${s.uid}:${id}`)
+    }
+    return renderDiagnosis()
+  }
+  const tab = t.closest('[data-dx-tab]')
+  if (tab) {
+    dxState.current = tab.dataset.dxTab
+    renderDiagnosis()
+    $('dx-dialog').querySelector('.dx-detail')?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+    return
+  }
+  const copy = t.closest('[data-dx-copy]')
+  if (copy) return copyDiagnosis([copy.dataset.dxCopy])
+  if (t.closest('[data-dx-copy-all]')) return copyDiagnosis(dxState.uids)
+  const open = t.closest('[data-dx-open]')
+  if (open) {
+    $('dx-dialog').close()
+    openStudent(open.dataset.dxOpen)
+  }
+})
 $('msg-form').addEventListener('submit', (e) => {
   e.preventDefault()
   sendBulkMessage()

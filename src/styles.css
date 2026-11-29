@@ -4511,3 +4511,31 @@ pre {
 .tmsg-card .btn {
   justify-self: end;
 }
+
+/* 학습 화면 '선생님 호출' 버튼 */
+.help-call-btn {
+  color: var(--orange-ink);
+  background: var(--orange-soft);
+  border-color: color-mix(in srgb, var(--warning) 45%, transparent);
+}
+
+.help-call-btn .icon {
+  color: var(--warning);
+}
+
+.help-call-btn:hover:not(:disabled) {
+  color: var(--orange-ink);
+  border-color: var(--warning);
+}
+
+.help-call-btn.is-calling {
+  color: #451a03;
+  background: var(--warning);
+  border-color: var(--warning);
+  box-shadow: 0 6px 16px -6px rgba(245, 158, 11, 0.7);
+}
+
+.help-call-btn.is-calling .icon {
+  color: #451a03;
+  animation: ring 1.6s ease-in-out infinite;
+}

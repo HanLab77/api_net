@@ -124,9 +124,14 @@
                   <option value="progress-asc">진도 낮은순</option>
                   <option value="xp">XP 높은순</option>
                 </select>
-                <button class="btn btn-primary" id="bulk-message" type="button" disabled>
-                  <svg class="icon"><use href="#i-send"></use></svg><span>메시지 보내기</span><b class="bulk-count" id="bulk-count" hidden></b>
-                </button>
+                <div class="bulk-actions">
+                  <button class="btn btn-primary" id="bulk-message" type="button" disabled>
+                    <svg class="icon"><use href="#i-send"></use></svg><span>메시지 보내기</span><b class="bulk-count" id="bulk-count" hidden></b>
+                  </button>
+                  <button class="btn btn-diagnose" id="bulk-diagnose" type="button" disabled title="체크한 학생의 학습 진단 결과 보기">
+                    <svg class="icon"><use href="#i-chart"></use></svg><span>학생 진단</span><b class="bulk-count" id="diagnose-count" hidden></b>
+                  </button>
+                </div>
               </div>
             </div>
             <div class="filters" id="student-filters" role="tablist" aria-label="학생 필터"></div>
@@ -221,6 +226,25 @@
           </div>
         </div>
       </form>
+    </dialog>
+
+    <!-- 선택한 학생 진단 결과 -->
+    <dialog class="dialog dx-dialog" id="dx-dialog" aria-labelledby="dx-dialog-title">
+      <div class="dialog-head">
+        <div>
+          <h2 id="dx-dialog-title">학생 진단</h2>
+          <p id="dx-dialog-sub"></p>
+        </div>
+        <div class="dx-dialog-tools">
+          <button class="btn btn-sm" type="button" data-dx-copy-all hidden>
+            <svg class="icon"><use href="#i-clipboard"></use></svg><span>전체 복사</span>
+          </button>
+          <button class="icon-btn" type="button" data-close aria-label="닫기">
+            <svg class="icon"><use href="#i-x"></use></svg>
+          </button>
+        </div>
+      </div>
+      <div class="dialog-body" id="dx-dialog-body"></div>
     </dialog>
 
     <div class="toast-stack" id="toast-stack" role="status" aria-live="polite"></div>

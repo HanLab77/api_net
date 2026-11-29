@@ -1328,3 +1328,747 @@ li.empty {
   width: 13px;
   height: 13px;
 }
+
+/* ---------- 학습 진단 ---------- */
+.dx {
+  padding: 18px;
+  background: linear-gradient(180deg, var(--indigo-soft), transparent 140px);
+  border: 1px solid color-mix(in srgb, var(--primary) 22%, transparent);
+  border-radius: 16px;
+}
+
+.dx-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.dx-head h3 {
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.dx-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.dx-actions .icon {
+  width: 14px;
+  height: 14px;
+}
+
+.dx-summary {
+  margin: 0 0 14px;
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--text-strong);
+}
+
+.dx-summary .chip {
+  margin-right: 8px;
+  vertical-align: 1px;
+}
+
+.dx-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.dx-metric {
+  padding: 10px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.dx-metric-top {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--text);
+}
+
+.dx-metric-top b {
+  font-weight: 900;
+  color: var(--tone-ink);
+}
+
+.dx-metric .bar {
+  height: 6px;
+  margin-bottom: 5px;
+}
+
+.dx-metric small {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.dx-label {
+  margin-right: 4px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--text-muted);
+}
+
+.dx-weak,
+.dx-errors,
+.ca-topics,
+.ca-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.dx-cols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.dx-col {
+  padding: 12px 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--tone);
+  border-radius: 12px;
+}
+
+.dx-col h4 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--tone-ink);
+}
+
+.dx-col h4 .icon {
+  width: 15px;
+  height: 15px;
+}
+
+.dx-tips {
+  margin-bottom: 12px;
+}
+
+.dx-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text);
+}
+
+.dx-col .muted {
+  margin: 0;
+  font-size: 13px;
+}
+
+.dx-error {
+  padding: 3px 9px;
+  font-size: 12px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.dx-error b {
+  color: var(--rose-ink);
+}
+
+.dx-error small {
+  color: var(--text-muted);
+}
+
+/* ---------- AI 튜터 대화 분석 ---------- */
+.ca-lessons {
+  display: grid;
+  gap: 8px;
+}
+
+.ca-lesson {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.ca-lesson[open] {
+  border-color: color-mix(in srgb, var(--primary) 35%, transparent);
+}
+
+.ca-lesson summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  font-size: 13.5px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.ca-lesson summary::-webkit-details-marker {
+  display: none;
+}
+
+.ca-lesson summary::after {
+  content: '▾';
+  margin-left: 4px;
+  color: var(--text-faint);
+  transition: transform 0.2s;
+}
+
+.ca-lesson[open] summary::after {
+  transform: rotate(180deg);
+}
+
+.ca-lesson summary b {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-strong);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.ca-num {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--indigo-ink);
+  background: var(--indigo-soft);
+  border-radius: 7px;
+}
+
+.ca-count {
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.ca-turns {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0 12px 10px;
+  list-style: none;
+}
+
+.ca-turn {
+  padding: 10px 12px;
+  background: var(--surface-2);
+  border-radius: 10px;
+}
+
+.ca-q {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.ca-q .chip {
+  flex: none;
+  margin-top: 2px;
+}
+
+.ca-q p {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text-strong);
+  white-space: pre-wrap;
+}
+
+.ca-a {
+  display: flex;
+  gap: 6px;
+  margin: 6px 0 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+
+.ca-a .icon {
+  flex: none;
+  margin-top: 3px;
+  color: var(--primary);
+}
+
+.ca-lesson > .btn {
+  margin: 0 12px 12px;
+}
+
+@media (max-width: 760px) {
+  .dx-metrics,
+  .dx-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------- 학생 진단 (선택한 학생) ---------- */
+.bulk-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bulk-actions .btn {
+  justify-content: flex-start;
+  width: 100%;
+}
+
+.btn-diagnose {
+  color: var(--purple-ink);
+  background: var(--purple-soft);
+  border-color: color-mix(in srgb, var(--secondary) 35%, transparent);
+}
+
+.btn-diagnose:hover:not(:disabled) {
+  color: var(--purple-ink);
+  border-color: var(--secondary);
+}
+
+.btn-diagnose .bulk-count {
+  color: #fff;
+  background: var(--secondary);
+}
+
+.dx-dialog {
+  width: min(1040px, calc(100vw - 32px));
+}
+
+.dx-dialog-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dx-dialog-tools .btn .icon {
+  width: 14px;
+  height: 14px;
+}
+
+.dx-dialog .dx {
+  margin-top: 0;
+}
+
+.dx-group {
+  margin-bottom: 16px;
+  padding: 18px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+
+.dx-group-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.dx-group-head h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--text-strong);
+}
+
+.dx-group-head h3 .icon {
+  color: var(--primary);
+}
+
+.dx-levels {
+  display: flex;
+  gap: 6px;
+}
+
+.dx-metrics-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.dx-group-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 16px;
+}
+
+.dx-group-cols .dx-label {
+  display: block;
+  margin-bottom: 8px;
+}
+
+.dx-common {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.dx-common li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.dx-common small {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.dx-attention {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dx-attention-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  text-align: left;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  transition: border-color 0.15s;
+}
+
+.dx-attention-item:hover {
+  border-color: var(--primary);
+}
+
+.dx-attention-item .avatar {
+  width: 32px;
+  height: 32px;
+  font-size: 13px;
+}
+
+.dx-attention-item > span:nth-child(2) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.dx-attention-item b {
+  font-size: 13.5px;
+  color: var(--text-strong);
+}
+
+.dx-attention-item small {
+  overflow: hidden;
+  font-size: 12px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.dx-tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 14px;
+  padding-bottom: 4px;
+  overflow-x: auto;
+}
+
+.dx-tab {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 12px 0 6px;
+  font-size: 13.5px;
+  font-weight: 650;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+
+.dx-tab .avatar {
+  width: 28px;
+  height: 28px;
+  font-size: 12px;
+  box-shadow: none;
+}
+
+.dx-tab[aria-selected='true'] {
+  color: var(--indigo-ink);
+  background: var(--indigo-soft);
+  border-color: var(--primary);
+}
+
+.dx-detail {
+  scroll-margin-top: 12px;
+}
+
+@media (max-width: 760px) {
+  .dx-metrics-4,
+  .dx-group-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* 학생 진단 창 · 차시별 현황 */
+.dx-lessons {
+  margin-top: 12px;
+  padding: 12px 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.dx-lessons h4 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--text-strong);
+}
+
+.dx-lessons h4 .icon {
+  width: 15px;
+  height: 15px;
+  color: var(--primary);
+}
+
+.dx-lessons h4 small {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.dx-lessons-wrap {
+  overflow-x: auto;
+}
+
+.dx-lessons-table {
+  width: 100%;
+  min-width: 640px;
+  font-size: 12.5px;
+  border-collapse: collapse;
+}
+
+.dx-lessons-table th {
+  padding: 6px 8px;
+  font-size: 11.5px;
+  font-weight: 800;
+  text-align: left;
+  color: var(--text-muted);
+  white-space: nowrap;
+  border-bottom: 1px solid var(--border);
+}
+
+.dx-lessons-table td {
+  padding: 6px 8px;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--border);
+}
+
+.dx-lessons-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.dx-lessons-table .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.dx-lessons-table .is-warn {
+  font-weight: 800;
+  color: var(--rose-ink);
+}
+
+.dx-lessons-table tr.is-todo td {
+  color: var(--text-faint);
+}
+
+.dx-lessons-table tr.is-difficult {
+  background: var(--rose-soft);
+}
+
+.dx-lnum {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin-right: 8px;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--indigo-ink);
+  background: var(--indigo-soft);
+  border-radius: 6px;
+}
+
+/* 진단 창 · 차시별 AI 튜터 대화 로그 */
+.dx-lessons-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.dx-lessons-head h4 {
+  margin: 0;
+}
+
+.dx-lessons-head .btn .icon {
+  width: 14px;
+  height: 14px;
+}
+
+.dx-log-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 8px;
+  font-size: 12px;
+  font-weight: 750;
+  color: var(--indigo-ink);
+  background: var(--indigo-soft);
+  border: 1px solid transparent;
+  border-radius: 999px;
+  transition: border-color 0.15s;
+}
+
+.dx-log-btn:hover,
+.dx-log-btn[aria-expanded='true'] {
+  border-color: var(--primary);
+}
+
+.dx-log-btn.is-warn {
+  color: var(--rose-ink);
+  background: var(--rose-soft);
+}
+
+.dx-log-btn.is-warn:hover,
+.dx-log-btn.is-warn[aria-expanded='true'] {
+  border-color: var(--danger);
+}
+
+.dx-log-caret {
+  font-size: 10px;
+}
+
+.dx-lessons-table tr.is-open td {
+  border-bottom-color: transparent;
+}
+
+.dx-lessons-table .dx-log-row td {
+  padding: 0 8px 12px;
+  white-space: normal;
+}
+
+.dx-log {
+  padding: 12px 14px;
+  background: var(--surface-2);
+  border: 1px solid color-mix(in srgb, var(--primary) 25%, transparent);
+  border-radius: 12px;
+}
+
+.dx-log-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 10px;
+  font-size: 13px;
+  color: var(--text-strong);
+}
+
+.dx-log-head .icon {
+  width: 15px;
+  height: 15px;
+  color: var(--primary);
+}
+
+.dx-log-head small {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.dx-log-list {
+  display: grid;
+  gap: 10px;
+  max-height: 420px;
+  margin: 0;
+  padding: 0 4px 0 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.dx-log-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.dx-log-item.is-user {
+  align-items: flex-end;
+}
+
+.dx-log-item.is-tutor {
+  align-items: flex-start;
+}
+
+.dx-log-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dx-log-turn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--text-muted);
+}
+
+.dx-log .chat-msg {
+  max-width: 85%;
+  font-size: 13.5px;
+  animation: none;
+}
+
+.dx-log .chat-assistant {
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
