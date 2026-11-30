@@ -175,6 +175,10 @@
               <h2 class="card-title" id="patrol-title"><span class="card-icon tone-orange"><svg class="icon"><use href="#i-eye"></use></svg></span>집중 순찰</h2>
               <div class="patrol-tools">
                 <span class="patrol-scan" id="patrol-scan"></span>
+                <div class="seg patrol-strength" id="patrol-strength" role="radiogroup" aria-label="순찰 강도" title="순찰 강도"></div>
+                <button class="btn btn-sm" id="patrol-settings-open" type="button" title="순찰 조건 · 기준값 · 가중치 조절">
+                  <svg class="icon"><use href="#i-target"></use></svg><span>순찰 설정</span>
+                </button>
                 <button class="alert-toggle" id="patrol-alert" type="button" aria-pressed="true" title="새로 '주의' 학생이 생기면 알려 줘요">
                   <svg class="icon"><use href="#i-bell-ring"></use></svg><span id="patrol-alert-label">순찰 알림 켜짐</span>
                 </button>
@@ -186,9 +190,9 @@
             <div class="patrol-summary" id="patrol-summary"></div>
             <div class="patrol-list" id="patrol-list"></div>
             <details class="patrol-rules">
-              <summary>판단 기준 보기</summary>
+              <summary>판단 기준 보기 <span class="patrol-rules-meta" id="patrol-rules-meta"></span></summary>
               <ul id="patrol-rules"></ul>
-              <p class="muted">지금 접속 중인 학생만 살펴봐요. 자동 판단이므로 참고용으로 활용하고, '괜찮아요'를 누르면 10분 동안 목록에서 숨겨요.</p>
+              <p class="muted" id="patrol-rules-note"></p>
             </details>
           </section>
 
@@ -579,6 +583,31 @@
           </div>
         </div>
       </form>
+    </dialog>
+
+    <!-- 집중 순찰 설정 -->
+    <dialog class="dialog patrol-settings-dialog" id="patrol-settings-dialog" aria-labelledby="patrol-settings-title">
+      <div class="dialog-head">
+        <div>
+          <h2 id="patrol-settings-title">집중 순찰 설정</h2>
+          <p>순찰 강도와 조건을 수업 상황에 맞게 조절해요. 바꾸는 즉시 아래 미리보기에 반영돼요.</p>
+        </div>
+        <button class="icon-btn" type="button" data-ps-close aria-label="닫기">
+          <svg class="icon"><use href="#i-x"></use></svg>
+        </button>
+      </div>
+      <div class="ps-preview" id="patrol-settings-preview" aria-live="polite"></div>
+      <div class="dialog-body ps-body" id="patrol-settings-body"></div>
+      <div class="ps-foot">
+        <button class="btn btn-sm btn-ghost-muted" type="button" id="patrol-settings-reset">
+          <svg class="icon"><use href="#i-rotate"></use></svg><span>기본값으로</span>
+        </button>
+        <span class="ps-state" id="patrol-settings-state"></span>
+        <button class="btn btn-sm" type="button" data-ps-close>취소</button>
+        <button class="btn btn-sm btn-primary" type="button" id="patrol-settings-save">
+          <svg class="icon"><use href="#i-check"></use></svg><span>저장</span>
+        </button>
+      </div>
     </dialog>
 
     <!-- 선택한 학생 반 · 번호 지정 -->

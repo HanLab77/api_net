@@ -21,7 +21,8 @@
 - `index.html` → `src/index.js`: Google 로그인 후 역할 확인. 학생은 학습 화면(`src/main.js`), 관리자는 `teacherMonitor.html`로 이동 (`?view=student`로 학생 화면 미리보기)
 - `teacherMonitor.html` → `src/admin.js`, `src/admin.css`: 교사 모니터링 대시보드
 - `src/adminBoard.js`, `src/adminAlerts.js`, `src/adminOps.css`: 교사 대시보드 운영 기능 (실시간 수업 현황판, 호출 알림, 탭·반 선택 스타일)
-- `src/patrol.js`: 교사 집중 순찰 판단 (규칙 기반) · `src/presence.js`: 학생 접속 상태 기록 (`users/{uid}.presence`)
+- `src/patrol.js`: 교사 집중 순찰 판단 (규칙 기반, 조건 종류 `PATROL_TYPES` · 강도 · 가중치) · `src/adminPatrolSettings.js`, `src/adminPatrolSettings.css`: 순찰 설정 창 (강도·주의 기준 점수·숨김 시간·조건 켜기/끄기·기준값·가중치·추가/삭제, 교사별 Firestore `adminSettings/{uid}` + 기기 캐시)
+- `src/presence.js`: 학생 접속 상태 기록 (`users/{uid}.presence`)
 - `src/nudges.js`, `src/nudges.css`: 주의 환기 이벤트(뿅망치·기상 알람·집중 로켓) 학생 화면 연출 (`users/{uid}/nudges`)
 - `src/adminOverview.js`, `src/adminOverview.css`: 수업 현황 탭 (지금 수업 요약·추천 조치·진도 분포·자주 나는 오류·질문 주제·시간대별 실습량·오늘의 성과)
 - `src/adminClasses.js`, `src/adminClasses.css`: 반 관리·출석부·명부 등록 (미가입 학생 명부: Firestore `roster/{소문자 이메일}`, 첫 로그인 때 교사 대시보드가 `studentMeta`로 옮김)

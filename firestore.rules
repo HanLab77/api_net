@@ -112,6 +112,11 @@ service cloud.firestore {
         && request.resource.data.name.size() <= 40;
     }
 
+    // 교사별 대시보드 설정 (집중 순찰 강도 · 조건 등) — 본인 문서만
+    match /adminSettings/{uid} {
+      allow read, write: if isAdmin() && request.auth.uid == uid;
+    }
+
     // AI 튜터 운영 정책 (교사 대시보드 'AI 튜터' 탭)
     // - global: 로그인한 모든 학생이 읽음
     // - class_*: 그 반 학생(uids)만 읽음 · 전체 설정 대신 적용

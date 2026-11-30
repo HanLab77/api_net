@@ -49,7 +49,9 @@ import { toast } from './ui.js'
 import { load, save } from './storage.js'
 import { createCallAlerts } from './adminAlerts.js'
 import { BOARD_FILTERS, BOARD_SORTS, boardCounts, renderBoard } from './adminBoard.js'
-import { PATROL_RULES, patrolAll, presenceLabel, presenceOf } from './patrol.js'
+import { PATROL_SENSITIVITY, PATROL_TYPES, patrolAll, presenceLabel, presenceOf, ruleDescription } from './patrol.js'
+import { createPatrolSettings } from './adminPatrolSettings.js'
+import './adminPatrolSettings.css'
 import { attendanceOn, classSummaries, dateKeyOf, parseRoster, recentDays } from './adminClasses.js'
 import {
   achievementsHTML,
@@ -1564,11 +1566,28 @@ function renderNav() {
 // 집중 순찰
 // =========================================================
 
+// 순찰 설정 (강도 · 주의 기준 점수 · 조건) — adminPatrolSettings.js
+const patrolSettings = createPatrolSettings({
+  esc,
+  getAdmin: () => state.admin,
+  preview: (config) => {
+    const { online, results } = patrolAll(state.students, state.activity, Date.now(), config)
+    const visible = results.filter((r) => !state.patrolSnooze.has(r.s.uid))
+    const high = visible.filter((r) => r.level === 'high').length
+    return { online, high, mid: visible.length - high }
+  },
+  onChange: () => {
+    renderNav()
+    if (state.tab === 'patrol') renderPatrol()
+    if (state.tab === 'overview') renderOverviewExtras()
+  },
+})
+
 /** 순찰 결과 ('괜찮아요'로 숨긴 학생 제외) */
 function patrolResults() {
   const now = Date.now()
   for (const [uid, until] of state.patrolSnooze) if (until <= now) state.patrolSnooze.delete(uid)
-  const all = patrolAll(state.students, state.activity, now)
+  const all = patrolAll(state.students, state.activity, now, patrolSettings.get())
   const results = all.results.filter((r) => !state.patrolSnooze.has(r.s.uid))
   return { ...all, results, snoozed: all.results.length - results.length }
 }
@@ -1585,6 +1604,7 @@ function nudgeStatusHTML(uid) {
 }
 
 function renderPatrol() {
+  const config = patrolSettings.get()
   const { online, focused, results, counts, snoozed } = patrolResults()
   const high = results.filter((r) => r.level === 'high')
   $('patrol-scan').textContent = `접속 중 ${online}명 · ${new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })} 기준`
@@ -1596,8 +1616,9 @@ function renderPatrol() {
     <div class="patrol-stat tone-rose"><b>${high.length}</b><span>주의</span></div>
     <div class="patrol-stat tone-orange"><b>${results.length - high.length}</b><span>관찰</span></div>
     <div class="patrol-flags-summary">
-      ${PATROL_RULES.filter((r) => counts[r.id])
-        .map((r) => `<span class="chip tone-muted">${icon(r.icon, 'icon icon-xs')}${r.label} ${counts[r.id]}</span>`)
+      ${config.rules
+        .filter((r) => counts[r.id])
+        .map((r) => `<span class="chip tone-muted">${icon(PATROL_TYPES[r.type].icon, 'icon icon-xs')}${PATROL_TYPES[r.type].label} ${counts[r.id]}</span>`)
         .join('')}
       ${snoozed ? `<span class="chip tone-muted">숨김 ${snoozed}</span>` : ''}
     </div>`
@@ -1628,14 +1649,29 @@ function renderPatrol() {
             <button type="button" class="btn btn-sm" data-nudge-pick="${s.uid}" title="다른 이벤트 고르기">${icon('sparkle')}다른 이벤트</button>
             <button type="button" class="btn btn-sm" data-seat-message="${s.uid}">${icon('send')}메시지</button>
             <button type="button" class="btn btn-sm" data-open="${s.uid}">${icon('eye')}상세</button>
-            <button type="button" class="btn btn-sm btn-ghost-muted" data-patrol-snooze="${s.uid}" title="10분 동안 목록에서 숨기기">괜찮아요</button>
+            <button type="button" class="btn btn-sm btn-ghost-muted" data-patrol-snooze="${s.uid}" title="${config.snoozeMin}분 동안 목록에서 숨기기">괜찮아요</button>
           </div>
         </article>`
       })
       .join('')
   }
 
-  $('patrol-rules').innerHTML = PATROL_RULES.map((r) => `<li>${icon(r.icon, 'icon icon-xs')}<b>${r.label}</b> ${esc(r.desc)}</li>`).join('')
+  // 순찰 강도 (바로 바꾸기) · 판단 기준
+  const strength = Object.entries(PATROL_SENSITIVITY)
+    .map(([value, s]) => `<button type="button" class="seg-btn" role="radio" data-patrol-strength="${value}" aria-checked="${value === config.sensitivity}" aria-selected="${value === config.sensitivity}" title="${esc(s.desc)}">${s.label}</button>`)
+    .join('')
+  if ($('patrol-strength').innerHTML !== strength) $('patrol-strength').innerHTML = strength
+  const enabled = config.rules.filter((r) => r.enabled)
+  $('patrol-rules').innerHTML = enabled.length
+    ? enabled
+        .map((r) => {
+          const weight = r.weight !== 1 ? ` <em class="patrol-weight">가중치 ×${r.weight}</em>` : ''
+          return `<li>${icon(PATROL_TYPES[r.type].icon, 'icon icon-xs')}<b>${PATROL_TYPES[r.type].label}</b> ${esc(ruleDescription(r, config.sensitivity))}${weight}</li>`
+        })
+        .join('')
+    : `<li>사용 중인 순찰 조건이 없어요. '순찰 설정'에서 조건을 추가해 주세요.</li>`
+  $('patrol-rules-meta').textContent = `${PATROL_SENSITIVITY[config.sensitivity].label} · 조건 ${enabled.length}개 · 주의 ${config.highScore}점 이상`
+  $('patrol-rules-note').textContent = `지금 접속 중인 학생만 살펴봐요. 자동 판단이므로 참고용으로 활용하고, '괜찮아요'를 누르면 ${config.snoozeMin}분 동안 목록에서 숨겨요.`
 }
 
 /** 새로 '주의'가 된 학생 알림 */
@@ -2562,10 +2598,20 @@ document.querySelector('.patrol-card').addEventListener('click', (e) => {
   if (message) return openStudent(message.dataset.seatMessage, { focusMessage: true })
   const snooze = t.closest('[data-patrol-snooze]')
   if (snooze) {
-    state.patrolSnooze.set(snooze.dataset.patrolSnooze, Date.now() + 10 * 60000)
+    const minutes = patrolSettings.get().snoozeMin
+    state.patrolSnooze.set(snooze.dataset.patrolSnooze, Date.now() + minutes * 60000)
     renderPatrol()
     renderNav()
-    toast({ icon: 'circle-check', tone: 'green', title: '10분 동안 순찰 목록에서 숨겼어요' })
+    toast({ icon: 'circle-check', tone: 'green', title: `${minutes}분 동안 순찰 목록에서 숨겼어요` })
+    return
+  }
+  const strength = t.closest('[data-patrol-strength]')
+  if (strength) {
+    patrolSettings.setSensitivity(strength.dataset.patrolStrength)
+    return
+  }
+  if (t.closest('#patrol-settings-open')) {
+    patrolSettings.open()
   }
 })
 $('patrol-nudge-all').addEventListener('click', () => {
@@ -2799,6 +2845,7 @@ function startDashboard(user) {
   renderAll()
   subscribe()
   tutorAdmin.subscribe()
+  patrolSettings.loadRemote()
 }
 
 const theme = load('theme', null)
