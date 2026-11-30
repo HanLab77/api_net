@@ -46,7 +46,10 @@
         </button>
 
         <p class="auth-error" id="auth-error" role="alert" hidden></p>
-        <p class="auth-foot">선생님은 같은 버튼으로 로그인하면 교사 대시보드로 이동해요.</p>
+        <p class="auth-foot">
+          수업 중에는 진도·실습 기록과 함께 화면 이탈·무반응 여부가 선생님 화면에 표시돼요.<br />
+          선생님은 같은 버튼으로 로그인하면 교사 대시보드로 이동해요.
+        </p>
       </div>
     </section>
 
@@ -338,6 +341,9 @@
               <p class="tutor-status-detail" id="tutor-status-detail" hidden></p>
 
               <div class="tutor-meter" id="tutor-meter"></div>
+
+              <!-- 선생님이 정한 AI 튜터 안내 (대시보드 'AI 튜터' 탭) -->
+              <div class="tutor-notice" id="tutor-notice" role="status" hidden></div>
 
               <div class="teacher-banner" id="teacher-banner" hidden>
                 <svg class="icon"><use href="#i-bell-ring"></use></svg>

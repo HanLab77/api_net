@@ -3278,6 +3278,70 @@ pre {
   background: var(--warning);
 }
 
+.meter-item.is-empty .meter-value {
+  color: var(--danger);
+}
+
+/* 선생님이 정한 AI 튜터 안내 (안내 문구 · 튜터 끔 · 질문 횟수 소진) */
+.tutor-notice {
+  display: grid;
+  gap: 8px;
+  margin: 12px 12px 0;
+}
+
+.tutor-notice-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  color: var(--indigo-ink);
+  background: var(--indigo-soft);
+  border: 1px solid color-mix(in srgb, var(--primary) 25%, transparent);
+  border-radius: 12px;
+}
+
+.tutor-notice[data-tone='off'] .tutor-notice-row:first-child {
+  color: var(--text);
+  background: var(--surface-2);
+  border-color: var(--border-strong);
+}
+
+.tutor-notice-row > .icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+}
+
+.tutor-notice-row p {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.tutor-notice-row b {
+  font-size: 12.5px;
+  font-weight: 800;
+}
+
+.tutor-notice-row span {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.tutor-notice.is-flash {
+  animation: notice-flash 0.6s ease;
+}
+
+@keyframes notice-flash {
+  0%, 100% { transform: none; }
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}
+
 .teacher-banner {
   display: flex;
   align-items: center;

@@ -1,5 +1,6 @@
 // AI 튜터 지침(instructions) 구성
-import { HINT_LIMIT, STUCK_THRESHOLD } from '../config.js'
+import { STUCK_THRESHOLD } from '../settings.js' // 교사 화면도 지시문 미리보기에 쓰므로 키가 든 config.js는 import하지 않음
+import { DEFAULT_TUTOR_CONFIG, normalizeTutorConfig, outputRulesText, teacherDirectiveText } from '../tutorPolicy.js'
 
 // 교사가 작성한 튜터 지침 (원문 그대로)
 export const TUTOR_PROMPT = `
@@ -22,12 +23,7 @@ export const TUTOR_PROMPT = `
 5. 2단계: 관련 개념과 오류의 의미를 설명한다.
 `.trim()
 
-const OUTPUT_RULES = `
-[답변 형식]
-- 3~6문장 이내로 짧게 답한다. 필요하면 짧은 목록을 쓴다.
-- 코드는 오류가 난 한 줄을 가리키거나 개념을 보여 주는 아주 짧은 예시(과제와 다른 값)만 쓴다.
-- 학생의 화면에는 "힌트 받기" 버튼과 "선생님 호출" 버튼이 있다.
-`.trim()
+// [답변 형식]은 교사가 'AI 튜터' 탭에서 정한 길이·말투·예시 정책으로 만듭니다 (tutorPolicy.js)
 
 // 에디터 코드는 질문할 때마다 자동으로 함께 전달됩니다.
 const CODE_RULES = `
@@ -51,9 +47,13 @@ function numberLines(code) {
  */
 export function buildInstructions(ctx) {
   const { lessonNumber, lesson, learned, code, lastRun, lastRunStale, hint, stuck } = ctx
+  const policy = ctx.policy ?? normalizeTutorConfig(DEFAULT_TUTOR_CONFIG)
+  const hintLimit = policy.hintLimit
 
-  const hintLines = [`- 교사가 정한 힌트 상한: ${HINT_LIMIT}단계`, `- 지금까지 제공한 힌트 단계: ${hint.level}단계`]
-  if (hint.requested) {
+  const hintLines = [`- 교사가 정한 힌트 상한: ${hintLimit}단계`, `- 지금까지 제공한 힌트 단계: ${hint.level}단계`]
+  if (hintLimit === 0) {
+    hintLines.push('- 선생님이 이번 수업에서 단계별 힌트를 끄셨다. 힌트 단계를 올리지 말고, 질문으로 되물어 학생이 스스로 생각하도록 돕는다.')
+  } else if (hint.requested) {
     if (hint.limitReached) {
       hintLines.push('- 이번 요청: 힌트 요청. 그러나 이미 상한에 도달했으므로 새 단계의 힌트는 주지 말고, 지금까지의 힌트를 짧게 정리하며 직접 시도하도록 격려한다.')
     } else if (hint.consecutive) {
@@ -70,12 +70,16 @@ export function buildInstructions(ctx) {
       ? `- 같은 문제에서 막힌 횟수: ${stuck}회 (기준 ${STUCK_THRESHOLD}회 이상) → "선생님 호출" 버튼을 눌러 선생님께 도움을 요청하도록 권장한다.`
       : `- 같은 문제에서 막힌 횟수: ${stuck}회`
 
+  const directive = teacherDirectiveText(policy, lesson)
+
   return `${TUTOR_PROMPT}
 
-${OUTPUT_RULES}
+${outputRulesText(policy)}
 
 ${CODE_RULES}
-
+${directive ? `
+${directive}
+` : ''}
 [현재 수업 정보]
 - 차시: ${lessonNumber}차시 「${lesson.title}」
 - 학습 목표: ${lesson.goal}

@@ -1,5 +1,7 @@
 // AI 튜터 패널
-import { API_KEY, HINT_LIMIT, MODEL, STUCK_THRESHOLD } from '../config.js'
+import { API_KEY, MODEL, STUCK_THRESHOLD } from '../config.js'
+import { getTutorPolicy, onTutorPolicyChange } from '../tutorConfig.js'
+import { DEFAULT_OFF_MESSAGE } from '../tutorPolicy.js'
 import { renderMarkdown } from '../markdown.js'
 import { createResponse } from './openai.js'
 import { buildInstructions } from './prompt.js'
@@ -27,6 +29,7 @@ export function createTutor({ getContext, persist, onCallTeacher, onAnswered = (
     statusText: $('tutor-status-text'),
     statusDetail: $('tutor-status-detail'),
     meter: $('tutor-meter'),
+    notice: $('tutor-notice'),
     banner: $('teacher-banner'),
     bannerText: $('teacher-banner-text'),
     bannerButton: $('teacher-banner-button'),
@@ -46,6 +49,48 @@ export function createTutor({ getContext, persist, onCallTeacher, onAnswered = (
   let busy = false
   let renderedLessonId = null
   let lastLog = null
+  let policy = getTutorPolicy()
+  const defaultPlaceholder = els.input.placeholder
+
+  // ---------- 선생님이 정한 운영 정책 ----------
+
+  /** 이 차시에서 더 할 수 있는 질문 수 (Infinity = 제한 없음) */
+  function questionsLeft(record = getContext().record) {
+    if (!policy.maxQuestions) return Infinity
+    return Math.max(0, policy.maxQuestions - (record.askCount ?? 0))
+  }
+
+  /** 지금 질문할 수 없는 이유 (없으면 '') */
+  function blockedReason() {
+    if (!policy.enabled) return policy.offMessage.trim() || DEFAULT_OFF_MESSAGE
+    if (questionsLeft() === 0) return `이 차시에서 AI 튜터에게 할 수 있는 질문 ${policy.maxQuestions}회를 모두 사용했어요. 이제 스스로 해결해 보거나 선생님께 질문해 주세요.`
+    return ''
+  }
+
+  function renderNotice() {
+    const blocked = blockedReason()
+    const announcement = policy.announcement.trim()
+    els.notice.replaceChildren()
+    els.notice.hidden = !blocked && !announcement
+    els.notice.dataset.tone = blocked ? 'off' : 'info'
+    const add = (iconName, title, text) => {
+      const row = document.createElement('div')
+      row.className = 'tutor-notice-row'
+      row.innerHTML = `${icon(iconName)}<p><b></b><span></span></p>`
+      row.querySelector('b').textContent = title
+      row.querySelector('span').textContent = text
+      els.notice.append(row)
+    }
+    if (blocked) add(policy.enabled ? 'lock' : 'moon', policy.enabled ? '질문 횟수를 모두 썼어요' : 'AI 튜터 쉬는 중', blocked)
+    if (announcement) add('note', '선생님 안내', announcement)
+    els.input.placeholder = blocked ? (policy.enabled ? '이 차시의 질문 횟수를 모두 사용했어요' : 'AI 튜터가 꺼져 있어요') : API_KEY ? defaultPlaceholder : els.input.placeholder
+  }
+
+  function flashNotice() {
+    els.notice.classList.remove('is-flash')
+    void els.notice.offsetWidth
+    els.notice.classList.add('is-flash')
+  }
 
   // ---------- 상태 ----------
 
@@ -59,10 +104,11 @@ export function createTutor({ getContext, persist, onCallTeacher, onAnswered = (
 
   function setBusy(value) {
     busy = value
-    const disabled = value || !API_KEY
+    const disabled = value || !API_KEY || Boolean(blockedReason())
     els.input.disabled = disabled
     els.send.disabled = disabled
     els.hint.disabled = disabled
+    els.hint.hidden = policy.hintLimit === 0
     els.quick.forEach((b) => (b.disabled = disabled))
     els.reset.disabled = value
     els.form.setAttribute('aria-busy', String(value))
@@ -131,14 +177,28 @@ export function createTutor({ getContext, persist, onCallTeacher, onAnswered = (
 
   function updateMeta() {
     const { record } = getContext()
-    const level = record.hintLevel
-    els.hintLabel.textContent = level >= HINT_LIMIT ? '힌트 모두 사용' : `힌트 받기 ${level + 1}/${HINT_LIMIT}`
+    const limit = policy.hintLimit
+    const level = Math.min(record.hintLevel, limit)
+    els.hintLabel.textContent = level >= limit ? '힌트 모두 사용' : `힌트 받기 ${level + 1}/${limit}`
+    const left = questionsLeft(record)
     els.meter.innerHTML = `
-      <span class="meter-item" title="교사가 정한 힌트 상한: ${HINT_LIMIT}단계">
+      ${
+        limit > 0
+          ? `<span class="meter-item" title="교사가 정한 힌트 상한: ${limit}단계">
         <span class="meter-label">힌트</span>
-        <span class="meter-steps">${Array.from({ length: HINT_LIMIT }, (_, i) => `<i class="${i < level ? 'on' : ''}"></i>`).join('')}</span>
-        <span class="meter-value">${level}/${HINT_LIMIT}</span>
-      </span>
+        <span class="meter-steps">${Array.from({ length: limit }, (_, i) => `<i class="${i < level ? 'on' : ''}"></i>`).join('')}</span>
+        <span class="meter-value">${level}/${limit}</span>
+      </span>`
+          : '<span class="meter-item" title="선생님이 이번 수업에서 단계별 힌트를 껐어요"><span class="meter-label">힌트</span><span class="meter-value">사용 안 함</span></span>'
+      }
+      ${
+        policy.maxQuestions
+          ? `<span class="meter-item${left === 0 ? ' is-empty' : ''}" title="선생님이 정한 이 차시의 질문 횟수">
+        <span class="meter-label">남은 질문</span>
+        <span class="meter-value">${left}/${policy.maxQuestions}</span>
+      </span>`
+          : ''
+      }
       <span class="meter-item" title="실행 오류 또는 채점 실패 횟수">
         <span class="meter-label">막힘</span>
         <span class="meter-value">${record.stuck}회</span>
@@ -154,6 +214,8 @@ export function createTutor({ getContext, persist, onCallTeacher, onAnswered = (
       els.bannerButton.textContent = called ? '호출 취소' : '선생님 호출'
       els.bannerButton.classList.toggle('is-active', called)
     }
+    renderNotice()
+    setBusy(busy)
   }
 
   /** 현재 차시의 대화를 다시 그립니다. */
@@ -174,7 +236,13 @@ export function createTutor({ getContext, persist, onCallTeacher, onAnswered = (
    */
   async function ask(text, { hint = false } = {}) {
     if (busy || !API_KEY || !text.trim()) return
+    if (blockedReason()) {
+      renderNotice()
+      flashNotice()
+      return
+    }
     const ctx = getContext()
+    const askPolicy = policy
     const { record, lesson } = ctx
     const lessonId = lesson.id
 
@@ -182,7 +250,7 @@ export function createTutor({ getContext, persist, onCallTeacher, onAnswered = (
     const mark = `${hashCode(ctx.code)}:${record.runCount}`
     const hintInfo = { requested: hint, level: record.hintLevel, consecutive: false, limitReached: false }
     if (hint) {
-      if (record.hintLevel >= HINT_LIMIT) hintInfo.limitReached = true
+      if (record.hintLevel >= askPolicy.hintLimit) hintInfo.limitReached = true
       else if (record.hintLevel > 0 && record.hintMark === mark) hintInfo.consecutive = true
       else hintInfo.level = record.hintLevel + 1
     }
@@ -196,10 +264,11 @@ export function createTutor({ getContext, persist, onCallTeacher, onAnswered = (
 
     try {
       const { text: reply } = await createResponse(
-        { instructions: buildInstructions({ ...ctx, hint: hintInfo, stuck: record.stuck }), input: history },
+        { instructions: buildInstructions({ ...ctx, hint: hintInfo, stuck: record.stuck, policy: askPolicy }), input: history },
         (log) => (lastLog = log),
       )
       record.chat = [...history, { role: 'assistant', content: reply }]
+      record.askCount = (record.askCount ?? 0) + 1 // 대화를 지워도 줄지 않는 질문 수 (선생님의 질문 횟수 제한용)
       if (hint && !hintInfo.limitReached && !hintInfo.consecutive) {
         record.hintLevel = hintInfo.level
         record.hintMark = mark
@@ -307,6 +376,12 @@ export function createTutor({ getContext, persist, onCallTeacher, onAnswered = (
     els.input.placeholder = 'API 키를 설정하면 튜터를 사용할 수 있어요'
   }
   setBusy(false)
+
+  // 선생님이 대시보드에서 설정을 바꾸면 바로 반영
+  onTutorPolicyChange((next) => {
+    policy = next
+    updateMeta()
+  })
 
   return { render, updateMeta, ask, isBusy: () => busy }
 }

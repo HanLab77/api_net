@@ -1,0 +1,809 @@
+/* =========================================================
+   교사 대시보드 · AI 튜터 관리
+   (styles.css의 디자인 토큰 사용)
+   ========================================================= */
+
+.tab-badge-off {
+  color: var(--text);
+  background: var(--surface-3);
+  animation: none;
+}
+
+.tutor-head {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.tutor-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.tutor-save-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 4px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.tutor-save-state::before {
+  width: 8px;
+  height: 8px;
+  content: '';
+  background: var(--success);
+  border-radius: 50%;
+}
+
+.tutor-save-state[data-state='dirty'] {
+  color: var(--orange-ink);
+}
+
+.tutor-save-state[data-state='dirty']::before {
+  background: var(--warning);
+  animation: pulse 1.6s ease-in-out infinite;
+}
+
+.tutor-save-state[data-state='saving']::before {
+  background: var(--primary);
+}
+
+.tutor-scope-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin: 0 0 16px;
+  padding: 10px 12px;
+  font-size: 13px;
+  color: var(--indigo-ink);
+  background: var(--indigo-soft);
+  border-radius: 12px;
+}
+
+.tutor-scope-note > .icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+.tutor-scope-note span {
+  flex: 1;
+  min-width: 200px;
+}
+
+.tutor-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(300px, 1fr);
+  align-items: start;
+  gap: 20px;
+}
+
+.tutor-form,
+.tutor-side {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.tutor-side {
+  position: sticky;
+  top: 76px;
+}
+
+.tutor-block {
+  position: relative;
+  min-width: 0;
+  margin: 0;
+  padding: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+
+.tutor-block-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 10px;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--text-strong);
+}
+
+.tutor-block-title .icon {
+  width: 16px;
+  height: 16px;
+  color: var(--purple);
+}
+
+.tutor-block-title small {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.tutor-label {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.tutor-input {
+  width: 100%;
+  padding: 10px 12px;
+  font: inherit;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  resize: vertical;
+}
+
+.tutor-input:focus {
+  background: var(--surface);
+  border-color: var(--primary);
+  outline: 3px solid var(--indigo-soft);
+}
+
+.tutor-instructions {
+  min-height: 120px;
+}
+
+.tutor-count {
+  display: block;
+  margin-top: 4px;
+  font-size: 11.5px;
+  text-align: right;
+  color: var(--text-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.tutor-help {
+  margin: 8px 0 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.tutor-field {
+  display: grid;
+  gap: 6px;
+  margin-top: 14px;
+}
+
+/* ---------- 켜기 / 끄기 ---------- */
+.tutor-power {
+  background:
+    radial-gradient(circle at 100% 0%, var(--green-soft), transparent 60%),
+    var(--surface);
+  border-color: color-mix(in srgb, var(--success) 35%, var(--border));
+}
+
+.tutor-power.is-off {
+  background:
+    radial-gradient(circle at 100% 0%, var(--orange-soft), transparent 60%),
+    var(--surface);
+  border-color: color-mix(in srgb, var(--warning) 50%, var(--border));
+}
+
+.switch-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  cursor: pointer;
+}
+
+.switch {
+  position: relative;
+  flex: none;
+  width: 52px;
+  height: 30px;
+}
+
+.switch input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  cursor: pointer;
+  opacity: 0;
+}
+
+.switch i {
+  position: absolute;
+  inset: 0;
+  background: var(--border-strong);
+  border-radius: 999px;
+  transition: background 0.2s ease;
+}
+
+.switch i::after {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 24px;
+  height: 24px;
+  content: '';
+  background: #fff;
+  border-radius: 50%;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 25%);
+  transition: transform 0.2s ease;
+}
+
+.switch input:checked + i {
+  background: var(--success);
+}
+
+.switch input:checked + i::after {
+  transform: translateX(22px);
+}
+
+.switch input:focus-visible + i {
+  outline: 3px solid var(--indigo-soft);
+  outline-offset: 2px;
+}
+
+.switch-text {
+  display: grid;
+  gap: 2px;
+}
+
+.switch-text b {
+  font-size: 16px;
+  font-weight: 900;
+  color: var(--green-ink);
+}
+
+.tutor-power.is-off .switch-text b {
+  color: var(--orange-ink);
+}
+
+.switch-text small {
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+/* ---------- 프리셋 ---------- */
+.tutor-presets {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 8px;
+}
+
+.tutor-preset {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  font: inherit;
+  text-align: left;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    transform 0.15s ease;
+}
+
+.tutor-preset:hover {
+  border-color: var(--primary);
+  transform: translateY(-1px);
+}
+
+.tutor-preset.is-on {
+  background: var(--indigo-soft);
+  border-color: var(--primary);
+}
+
+.tutor-preset.is-exam.is-on {
+  background: var(--orange-soft);
+  border-color: var(--warning);
+}
+
+.tutor-preset-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  color: var(--purple-ink);
+  background: var(--purple-soft);
+  border-radius: 10px;
+}
+
+.tutor-preset-icon .icon {
+  width: 17px;
+  height: 17px;
+}
+
+.tutor-preset b {
+  display: block;
+  font-size: 13.5px;
+  color: var(--text-strong);
+}
+
+.tutor-preset small {
+  display: block;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+/* ---------- 빠른 지시 ---------- */
+.tutor-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.tutor-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 6px 10px;
+  font: inherit;
+  font-size: 12.5px;
+  text-align: left;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px dashed var(--border-strong);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.tutor-chip .icon {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  color: var(--purple);
+}
+
+.tutor-chip:hover {
+  border-color: var(--purple);
+}
+
+.tutor-chip.is-on {
+  color: var(--purple-ink);
+  background: var(--purple-soft);
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--purple) 45%, transparent);
+}
+
+/* ---------- 세그먼트 · 스타일 ---------- */
+.tutor-card .seg {
+  flex-wrap: wrap;
+}
+
+.tutor-card .seg-btn {
+  cursor: pointer;
+}
+
+.tutor-card .seg-btn[aria-checked='true'] {
+  color: var(--indigo-ink);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.tutor-grid2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.tutor-style {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px 14px;
+}
+
+.tutor-style .seg {
+  justify-self: start;
+}
+
+/* ---------- 차시별 메모 ---------- */
+.tutor-notes summary,
+.tutor-prompt summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--text-strong);
+  cursor: pointer;
+  list-style: none;
+}
+
+.tutor-notes summary::-webkit-details-marker,
+.tutor-prompt summary::-webkit-details-marker {
+  display: none;
+}
+
+.tutor-notes summary::after,
+.tutor-prompt summary::after {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--text-muted);
+  content: '펼치기';
+}
+
+.tutor-notes[open] summary::after,
+.tutor-prompt[open] summary::after {
+  content: '접기';
+}
+
+.tutor-notes summary .icon,
+.tutor-prompt summary .icon {
+  width: 16px;
+  height: 16px;
+  color: var(--purple);
+}
+
+.tutor-notes-count {
+  padding: 1px 8px;
+  font-size: 11.5px;
+  color: var(--purple-ink);
+  background: var(--purple-soft);
+  border-radius: 999px;
+}
+
+.tutor-notes-count:empty {
+  display: none;
+}
+
+.tutor-notes-list {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.tutor-note {
+  display: grid;
+  grid-template-columns: 170px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+}
+
+.tutor-note-title {
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.tutor-note-title b {
+  color: var(--text-strong);
+}
+
+.tutor-note.has-note .tutor-input {
+  background: var(--purple-soft);
+  border-color: color-mix(in srgb, var(--purple) 35%, transparent);
+}
+
+/* ---------- 미리보기 ---------- */
+.tp-window {
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: var(--shadow-sm);
+}
+
+.tp-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  font-size: 13.5px;
+  color: var(--text-strong);
+  border-bottom: 1px solid var(--border);
+}
+
+.tp-head .icon {
+  width: 18px;
+  height: 18px;
+  color: var(--primary);
+}
+
+.tp-status {
+  margin-left: auto;
+  padding: 2px 8px;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--green-ink);
+  background: var(--green-soft);
+  border-radius: 999px;
+}
+
+.tp-window.is-off .tp-status {
+  color: var(--orange-ink);
+  background: var(--orange-soft);
+}
+
+.tp-meter {
+  display: flex;
+  gap: 14px;
+  padding: 8px 12px;
+  font-size: 12px;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border);
+}
+
+.tp-meter b {
+  color: var(--text-strong);
+}
+
+.tp-window .tutor-notice {
+  margin: 10px 10px 0;
+}
+
+.tp-bubble {
+  margin: 10px 12px 0 10px;
+  padding: 10px 12px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text);
+  background: var(--surface-2);
+  border-radius: 4px 14px 14px 14px;
+}
+
+.tp-input {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 10px;
+}
+
+.tp-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--orange-ink);
+  background: var(--orange-soft);
+  border-radius: 999px;
+}
+
+.tp-chip .icon {
+  width: 13px;
+  height: 13px;
+}
+
+.tp-field {
+  flex: 1 1 100%;
+  padding: 8px 10px;
+  font-size: 12.5px;
+  color: var(--text-faint);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.tp-window.is-off .tp-field {
+  background: var(--surface-3);
+}
+
+/* ---------- 사용 현황 ---------- */
+.tu-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.tu-stats > div {
+  display: flex;
+  flex-direction: column;
+  padding: 10px;
+  background: var(--purple-soft);
+  border-radius: 12px;
+}
+
+.tu-stats b {
+  font-size: 22px;
+  font-weight: 900;
+  line-height: 1.15;
+  color: var(--purple-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.tu-stats small {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.tu-stats span {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.tu-stats .is-warn {
+  background: var(--orange-soft);
+}
+
+.tu-stats .is-warn b {
+  color: var(--orange-ink);
+}
+
+.tu-sub {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 14px 0 8px;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--text-strong);
+}
+
+.tu-sub small {
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.tu-empty {
+  margin: 12px 0 0;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.tu-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tutor-student {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px 0 3px;
+  font: inherit;
+  font-size: 12.5px;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.tutor-student:hover {
+  border-color: var(--primary);
+}
+
+.tutor-student .avatar {
+  width: 24px;
+  height: 24px;
+  font-size: 11px;
+  box-shadow: none;
+}
+
+.tutor-student b {
+  font-size: 12px;
+  color: var(--purple-ink);
+}
+
+.tu-lessons {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tu-lessons li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 24px;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.tu-lessons span {
+  overflow: hidden;
+  color: var(--text-muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.tu-lessons i {
+  height: 6px;
+  background: linear-gradient(90deg, var(--purple) var(--w), var(--surface-3) var(--w));
+  border-radius: 999px;
+}
+
+.tu-lessons b {
+  text-align: right;
+  color: var(--text-strong);
+}
+
+/* ---------- 지시문 ---------- */
+.tutor-prompt-lesson {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0 8px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.tutor-prompt-lesson select {
+  flex: 1;
+  height: 32px;
+  padding: 0 8px;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.tutor-prompt-text {
+  max-height: 380px;
+  margin: 0;
+  padding: 12px;
+  overflow: auto;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: var(--text);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--surface-2);
+  border-radius: 10px;
+}
+
+.tutor-prompt-text mark {
+  color: var(--purple-ink);
+  background: var(--purple-soft);
+  border-radius: 4px;
+}
+
+@media (max-width: 1100px) {
+  .tutor-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tutor-side {
+    position: static;
+  }
+}
+
+@media (max-width: 760px) {
+  .tutor-grid2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tutor-style {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+
+  .tutor-note {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+
+  .tutor-tools {
+    width: 100%;
+  }
+
+  .tutor-block {
+    padding: 14px 12px;
+  }
+}

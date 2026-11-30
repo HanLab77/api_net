@@ -61,6 +61,25 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // 교사 → 학생 주의 환기 이벤트 (뿅망치 · 기상 알람 · 집중 로켓)
+    // - 관리자: 보내기(본인 이름으로) · 조회 · 삭제
+    // - 학생 본인: 조회 + 확인 표시(ackAt)만 수정
+    match /users/{uid}/nudges/{nudgeId} {
+      allow read: if isSelf(uid) || isAdmin();
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(['type', 'text', 'fromUid', 'fromName', 'at', 'ackAt'])
+        && request.resource.data.type in ['hammer', 'alarm', 'rocket']
+        && request.resource.data.text is string
+        && request.resource.data.text.size() <= 60
+        && request.resource.data.fromUid == request.auth.uid
+        && request.resource.data.at == request.time
+        && request.resource.data.ackAt == null;
+      allow update: if isSelf(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ackAt'])
+        && request.resource.data.ackAt == request.time;
+      allow delete: if isAdmin();
+    }
+
     // 로그인 기록 / 실습 활동 기록: 본인 이름으로만 추가, 조회는 관리자만
     match /logins/{id} {
       allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
@@ -77,6 +96,60 @@ service cloud.firestore {
     // 교사 메모: 관리자만
     match /notes/{uid} {
       allow read, write: if isAdmin();
+    }
+
+    // 명부: 아직 로그인하지 않은 학생의 반·번호 (문서 ID = 소문자 이메일, 교사 전용)
+    // 학생이 처음 로그인하면 교사 대시보드가 studentMeta로 옮기고 삭제합니다.
+    match /roster/{email} {
+      allow read, delete: if isAdmin();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['group', 'number', 'name', 'addedAt', 'by'])
+        && request.resource.data.group is string
+        && request.resource.data.group.size() > 0
+        && request.resource.data.group.size() <= 20
+        && (request.resource.data.number == null || request.resource.data.number is int)
+        && request.resource.data.name is string
+        && request.resource.data.name.size() <= 40;
+    }
+
+    // AI 튜터 운영 정책 (교사 대시보드 'AI 튜터' 탭)
+    // - global: 로그인한 모든 학생이 읽음
+    // - class_*: 그 반 학생(uids)만 읽음 · 전체 설정 대신 적용
+    match /tutorConfig/{id} {
+      allow read: if isAdmin()
+        || (signedIn() && (id == 'global' || request.auth.uid in resource.data.uids));
+      allow create, update: if isAdmin() && validTutorConfig(request.resource.data, id);
+      allow delete: if isAdmin() && id != 'global';
+    }
+
+    function validTutorConfig(d, id) {
+      return d.keys().hasOnly(['enabled', 'offMessage', 'announcement', 'hintLimit', 'maxQuestions', 'length', 'tone',
+          'examples', 'instructions', 'lessonNotes', 'scope', 'group', 'uids', 'updatedAt', 'by'])
+        && d.enabled is bool
+        && d.offMessage is string && d.offMessage.size() <= 120
+        && d.announcement is string && d.announcement.size() <= 200
+        && d.hintLimit is int && d.hintLimit >= 0 && d.hintLimit <= 2
+        && d.maxQuestions is int && d.maxQuestions >= 0 && d.maxQuestions <= 50
+        && d.length in ['short', 'normal', 'detail']
+        && d.tone in ['polite', 'casual']
+        && d.examples in ['allow', 'none']
+        && d.instructions is string && d.instructions.size() <= 1000
+        && d.lessonNotes is map && d.lessonNotes.size() <= 30
+        && d.updatedAt is timestamp
+        && (id == 'global'
+          ? !('uids' in d)
+          : (id.matches('class_.+') && d.scope == 'class' && d.group is string && d.group.size() > 0
+            && d.uids is list && d.uids.size() <= 500));
+    }
+
+    // 반 · 번호 (교사가 지정, 학생에게는 보이지 않음)
+    match /studentMeta/{uid} {
+      allow read: if isAdmin();
+      allow write: if isAdmin()
+        && request.resource.data.keys().hasOnly(['group', 'number', 'updatedAt', 'by'])
+        && request.resource.data.group is string
+        && request.resource.data.group.size() <= 20
+        && (request.resource.data.number == null || request.resource.data.number is int);
     }
   }
 }

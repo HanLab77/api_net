@@ -1,0 +1,484 @@
+/* =========================================================
+   교사 대시보드 · 반 관리 · 출석부 · 명부 등록 · 선택 도구 막대
+   (styles.css의 디자인 토큰 사용)
+   ========================================================= */
+
+/* ---------- 반 관리 ---------- */
+.classes-head {
+  flex-wrap: wrap;
+}
+
+.classes-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.classes-tools .btn .icon {
+  width: 15px;
+  height: 15px;
+}
+
+.classes-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.classes-summary .patrol-stat b small {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.class-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+  gap: 14px;
+}
+
+.class-grid > .empty {
+  grid-column: 1 / -1;
+}
+
+.class-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 4px solid var(--accent);
+  border-radius: 16px;
+  box-shadow: var(--shadow-sm);
+}
+
+.class-card.is-unassigned {
+  background: var(--surface-2);
+  border-top-color: var(--warning);
+  border-style: dashed;
+  border-top-style: solid;
+}
+
+.class-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.class-head h3 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 850;
+  letter-spacing: -0.02em;
+  color: var(--text-strong);
+}
+
+.class-head p {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.class-menu {
+  display: flex;
+  gap: 2px;
+}
+
+.class-menu .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.class-stats {
+  display: grid;
+  grid-template-columns: 1.2fr 1.2fr 0.8fr;
+  gap: 8px;
+}
+
+.class-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  background: var(--surface-2);
+  border-radius: 12px;
+}
+
+.class-stat span {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.class-stat b {
+  font-size: 20px;
+  font-weight: 850;
+  line-height: 1.1;
+  color: var(--text-strong);
+}
+
+.class-stat b small {
+  margin-left: 2px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.class-stat .bar {
+  height: 5px;
+}
+
+.class-stat.is-warn {
+  background: var(--rose-soft);
+}
+
+.class-stat.is-warn b,
+.class-stat.is-warn span {
+  color: var(--rose-ink);
+}
+
+.class-absent {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.class-absent.is-all {
+  font-weight: 700;
+  color: var(--green-ink);
+}
+
+.class-roster summary {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--indigo-ink);
+  cursor: pointer;
+}
+
+.att-list {
+  display: grid;
+  gap: 2px;
+  max-height: 280px;
+  margin: 8px 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.att {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  font-size: 13px;
+  border-radius: 8px;
+}
+
+.att:nth-child(odd) {
+  background: var(--surface-2);
+}
+
+.att-no {
+  min-width: 22px;
+  font-size: 12px;
+  font-weight: 800;
+  text-align: center;
+  color: var(--indigo-ink);
+}
+
+.att-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-align: left;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.att .link.att-name {
+  font-weight: 650;
+  color: var(--text-strong);
+}
+
+.att-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.att.is-present .att-state {
+  color: var(--green-ink);
+}
+
+.att.is-absent .att-state {
+  color: var(--rose-ink);
+}
+
+.att.is-pending {
+  color: var(--text-muted);
+}
+
+.att.is-pending .att-state {
+  padding: 1px 6px;
+  color: var(--text-muted);
+  border: 1px dashed var(--border-strong);
+  border-radius: 6px;
+}
+
+.att-remove {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  color: var(--text-faint);
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+}
+
+.att-remove:hover {
+  color: var(--rose-ink);
+  background: var(--rose-soft);
+}
+
+.att-remove .icon {
+  width: 13px;
+  height: 13px;
+}
+
+.unassigned-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin: 0;
+  padding: 0;
+  font-size: 13px;
+  list-style: none;
+}
+
+.class-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.class-actions .btn .icon {
+  width: 14px;
+  height: 14px;
+}
+
+/* ---------- 명부 등록 ---------- */
+.roster-dialog {
+  width: min(720px, calc(100vw - 32px));
+}
+
+.roster-dialog .dialog-body {
+  display: grid;
+  gap: 12px;
+}
+
+.roster-dialog code {
+  padding: 1px 6px;
+  font-size: 12px;
+  color: var(--indigo-ink);
+  background: var(--indigo-soft);
+  border-radius: 5px;
+}
+
+.roster-text {
+  font-family: var(--mono);
+  font-size: 13px;
+}
+
+.roster-sum {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 8px;
+}
+
+.roster-table-wrap {
+  max-height: 260px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.roster-table {
+  width: 100%;
+  font-size: 13px;
+  border-collapse: collapse;
+}
+
+.roster-table th {
+  position: sticky;
+  top: 0;
+  padding: 6px 10px;
+  font-size: 11.5px;
+  font-weight: 800;
+  text-align: left;
+  color: var(--text-muted);
+  background: var(--surface-2);
+}
+
+.roster-table td {
+  padding: 6px 10px;
+  white-space: nowrap;
+  border-top: 1px solid var(--border);
+}
+
+.roster-table tr.is-error td {
+  color: var(--rose-ink);
+  background: var(--rose-soft);
+  white-space: normal;
+}
+
+/* ---------- 접속 상태 점 ---------- */
+.pres-dot {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  background: var(--border-strong);
+  border-radius: 50%;
+}
+
+.pres-dot.is-active {
+  background: var(--success);
+  box-shadow: 0 0 0 3px var(--green-soft);
+}
+
+.pres-dot.is-idle {
+  background: var(--warning);
+  box-shadow: 0 0 0 3px var(--orange-soft);
+}
+
+.pres-dot.is-away {
+  background: var(--danger);
+  box-shadow: 0 0 0 3px var(--rose-soft);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+/* ---------- 학생 상세 이전/다음 ---------- */
+.drawer-nav {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.drawer-pos {
+  min-width: 44px;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.drawer-nav .icon-btn-sm .icon {
+  width: 16px;
+  height: 16px;
+}
+
+/* ---------- 선택 도구 막대 ---------- */
+.select-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  z-index: 45;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: calc(100vw - 24px);
+  padding: 6px 6px 6px 16px;
+  overflow-x: auto;
+  color: #fff;
+  background: #0f172a;
+  border-radius: 999px;
+  box-shadow: 0 18px 40px -12px rgba(15, 23, 42, 0.55);
+  transform: translateX(-50%);
+  animation: pop-in 0.2s ease-out;
+}
+
+.select-bar-count {
+  margin-right: 8px;
+  font-size: 13.5px;
+  white-space: nowrap;
+}
+
+.select-bar-count b {
+  font-size: 16px;
+  font-weight: 850;
+  color: #a5b4fc;
+}
+
+.select-bar-btn {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 14px;
+  font-size: 13.5px;
+  font-weight: 650;
+  color: #e2e8f0;
+  background: rgba(255, 255, 255, 0.08);
+  border: 0;
+  border-radius: 999px;
+  transition: background 0.15s;
+}
+
+.select-bar-btn:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.select-bar-btn .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.select-bar-btn.is-hammer {
+  color: #fff;
+  background: linear-gradient(135deg, var(--danger), var(--warning));
+}
+
+.select-bar-btn.is-ghost {
+  width: 38px;
+  padding: 0;
+  justify-content: center;
+  background: transparent;
+}
+
+body.drawer-open .select-bar {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .class-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .select-bar {
+    bottom: 12px;
+  }
+
+  .select-bar-btn span {
+    display: none;
+  }
+
+  .select-bar-btn {
+    width: 38px;
+    padding: 0;
+    justify-content: center;
+  }
+}

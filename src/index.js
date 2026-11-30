@@ -21,6 +21,10 @@ import {
 import { applyRemote, attachCloud, flush, load, onSyncStatus, save, useScope } from './storage.js'
 import { setActivityLogger } from './activity.js'
 import { startTeacherMessages } from './teacherMessages.js'
+import { startPresence } from './presence.js'
+import { startNudges } from './nudges.js'
+import { startTutorConfig } from './tutorConfig.js'
+import './nudges.css'
 
 mountIconSprite()
 
@@ -129,8 +133,11 @@ async function startStudent(user, isAdmin) {
 
   els.screen.hidden = true
   els.app.hidden = false
+  startTutorConfig(user.uid) // 선생님이 정한 AI 튜터 운영 정책 (튜터가 만들어지기 전에 구독 시작)
   await import('./main.js')
   startTeacherMessages(user.uid) // 선생님 조언 메시지 실시간 수신
+  startPresence(user.uid) // 접속 상태 기록 (교사 대시보드 순찰용)
+  startNudges(user.uid) // 뿅망치 등 주의 환기 이벤트 수신
 }
 
 // ---------- 시작 ----------

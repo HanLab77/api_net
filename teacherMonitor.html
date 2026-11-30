@@ -76,11 +76,47 @@
         </div>
       </header>
 
+      <!-- 화면 전환 탭 · 반 선택 · 호출 알림 -->
+      <nav class="admin-nav" aria-label="대시보드 메뉴">
+        <div class="admin-tabs" role="tablist">
+          <button type="button" role="tab" class="admin-tab" data-tab="overview" aria-selected="true">
+            <svg class="icon"><use href="#i-dashboard"></use></svg><span>개요</span>
+          </button>
+          <button type="button" role="tab" class="admin-tab" data-tab="live" aria-selected="false">
+            <svg class="icon"><use href="#i-monitor"></use></svg><span>실시간 수업</span><b class="tab-badge" id="tab-help-badge" hidden></b>
+          </button>
+          <button type="button" role="tab" class="admin-tab" data-tab="patrol" aria-selected="false">
+            <svg class="icon"><use href="#i-eye"></use></svg><span>집중 순찰</span><b class="tab-badge tab-badge-warn" id="tab-patrol-badge" hidden></b>
+          </button>
+          <button type="button" role="tab" class="admin-tab" data-tab="students" aria-selected="false">
+            <svg class="icon"><use href="#i-users"></use></svg><span>학생 관리</span><b class="tab-count" id="tab-student-count"></b>
+          </button>
+          <button type="button" role="tab" class="admin-tab" data-tab="classes" aria-selected="false">
+            <svg class="icon"><use href="#i-cap"></use></svg><span>반 관리</span><b class="tab-count" id="tab-class-count"></b>
+          </button>
+          <button type="button" role="tab" class="admin-tab" data-tab="tutor" aria-selected="false">
+            <svg class="icon"><use href="#i-bot"></use></svg><span>AI 튜터</span><b class="tab-badge tab-badge-off" id="tab-tutor-badge" hidden>꺼짐</b>
+          </button>
+          <button type="button" role="tab" class="admin-tab" data-tab="logs" aria-selected="false">
+            <svg class="icon"><use href="#i-activity"></use></svg><span>활동 기록</span>
+          </button>
+        </div>
+        <div class="admin-nav-tools">
+          <label class="class-select" title="반별로 보기">
+            <svg class="icon"><use href="#i-users"></use></svg>
+            <select id="class-filter" aria-label="반 선택"></select>
+          </label>
+          <button class="alert-toggle" id="alert-toggle" type="button" aria-pressed="true" title="학생이 선생님을 호출하면 소리와 알림으로 알려 줘요">
+            <svg class="icon"><use href="#i-bell-ring"></use></svg><span id="alert-toggle-label">호출 알림 켜짐</span>
+          </button>
+        </div>
+      </nav>
+
       <main class="admin-main">
         <section class="admin-hero">
           <div>
             <p class="admin-eyebrow" id="admin-date"></p>
-            <h1>수업 현황</h1>
+            <h1 id="admin-title">수업 현황</h1>
             <p class="admin-sub" id="admin-course"></p>
           </div>
           <div class="admin-hero-actions">
@@ -90,10 +126,188 @@
           </div>
         </section>
 
-        <section class="kpi-grid" id="kpis" aria-label="주요 지표"></section>
+        <!-- 지금 수업 · 추천 조치 -->
+        <section class="card pulse-card" id="pulse" aria-label="지금 수업" data-panel="overview"></section>
+
+        <section class="kpi-grid" id="kpis" aria-label="주요 지표" data-panel="overview"></section>
 
         <div class="admin-grid">
-          <section class="card admin-card span-5" aria-labelledby="help-title">
+          <!-- 실시간 수업 현황판 -->
+          <section class="card admin-card span-12 board-card" id="board-card" aria-labelledby="board-title" data-panel="live">
+            <div class="card-head board-head">
+              <h2 class="card-title" id="board-title"><span class="card-icon tone-indigo"><svg class="icon"><use href="#i-monitor"></use></svg></span>실시간 수업 현황판</h2>
+              <div class="board-tools">
+                <div class="seg" role="tablist" aria-label="상태 필터" id="board-filters"></div>
+                <select id="board-sort" class="select" aria-label="정렬"></select>
+                <button class="btn btn-sm" id="board-fullscreen" type="button" title="전체 화면으로 보기 (프로젝터용)">
+                  <svg class="icon"><use href="#i-monitor"></use></svg><span>전체 화면</span>
+                </button>
+              </div>
+            </div>
+            <p class="board-note">학생 화면의 변화가 바로 반영돼요. 카드에서 호출 해결 · 메시지 · 진단을 바로 할 수 있어요.</p>
+            <div class="board-grid" id="board"></div>
+          </section>
+
+          <!-- 반 관리 · 출석부 -->
+          <section class="card admin-card span-12 classes-card" aria-labelledby="classes-title" data-panel="classes">
+            <div class="card-head classes-head">
+              <h2 class="card-title" id="classes-title"><span class="card-icon tone-cyan"><svg class="icon"><use href="#i-cap"></use></svg></span>반 관리 · 출석부</h2>
+              <div class="classes-tools">
+                <label class="class-select" title="출석 날짜">
+                  <svg class="icon"><use href="#i-calendar"></use></svg>
+                  <select id="attend-date" aria-label="출석 날짜"></select>
+                </label>
+                <button class="btn btn-sm" id="attend-csv" type="button">
+                  <svg class="icon"><use href="#i-download"></use></svg><span>출석부 CSV</span>
+                </button>
+                <button class="btn btn-sm btn-primary" id="roster-open" type="button">
+                  <svg class="icon"><use href="#i-clipboard"></use></svg><span>명부 등록</span>
+                </button>
+              </div>
+            </div>
+            <div class="classes-summary" id="classes-summary"></div>
+            <div class="class-grid" id="class-grid"></div>
+          </section>
+
+          <!-- 집중 순찰 -->
+          <section class="card admin-card span-12 patrol-card" aria-labelledby="patrol-title" data-panel="patrol">
+            <div class="card-head patrol-head">
+              <h2 class="card-title" id="patrol-title"><span class="card-icon tone-orange"><svg class="icon"><use href="#i-eye"></use></svg></span>집중 순찰</h2>
+              <div class="patrol-tools">
+                <span class="patrol-scan" id="patrol-scan"></span>
+                <button class="alert-toggle" id="patrol-alert" type="button" aria-pressed="true" title="새로 '주의' 학생이 생기면 알려 줘요">
+                  <svg class="icon"><use href="#i-bell-ring"></use></svg><span id="patrol-alert-label">순찰 알림 켜짐</span>
+                </button>
+                <button class="btn btn-sm btn-hammer" id="patrol-nudge-all" type="button" disabled>
+                  <svg class="icon"><use href="#i-zap"></use></svg><span>주의 학생 모두 깨우기</span>
+                </button>
+              </div>
+            </div>
+            <div class="patrol-summary" id="patrol-summary"></div>
+            <div class="patrol-list" id="patrol-list"></div>
+            <details class="patrol-rules">
+              <summary>판단 기준 보기</summary>
+              <ul id="patrol-rules"></ul>
+              <p class="muted">지금 접속 중인 학생만 살펴봐요. 자동 판단이므로 참고용으로 활용하고, '괜찮아요'를 누르면 10분 동안 목록에서 숨겨요.</p>
+            </details>
+          </section>
+
+          <!-- AI 튜터 관리 -->
+          <section class="card admin-card span-12 tutor-card" aria-labelledby="tutor-title" data-panel="tutor">
+            <div class="card-head tutor-head">
+              <h2 class="card-title" id="tutor-title"><span class="card-icon tone-purple"><svg class="icon"><use href="#i-bot"></use></svg></span>AI 튜터 관리</h2>
+              <div class="tutor-tools">
+                <label class="class-select" title="설정을 적용할 대상">
+                  <svg class="icon"><use href="#i-users"></use></svg>
+                  <select id="tutor-scope" aria-label="설정 대상"></select>
+                </label>
+                <span class="tutor-save-state" id="tutor-save-state" data-state="saved">저장됨</span>
+                <button class="btn btn-sm" id="tutor-revert" type="button" disabled>
+                  <svg class="icon"><use href="#i-rotate"></use></svg><span>되돌리기</span>
+                </button>
+                <button class="btn btn-sm btn-primary" id="tutor-save" type="button" disabled>
+                  <svg class="icon"><use href="#i-send"></use></svg><span>학생 튜터에 적용</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="tutor-scope-note" id="tutor-scope-note" hidden></div>
+
+            <div class="tutor-layout">
+              <form class="tutor-form" id="tutor-form" autocomplete="off">
+                <!-- 켜기 / 끄기 -->
+                <section class="tutor-block tutor-power" id="tutor-power">
+                  <label class="switch-row">
+                    <span class="switch">
+                      <input type="checkbox" id="tutor-enabled" />
+                      <i aria-hidden="true"></i>
+                    </span>
+                    <span class="switch-text">
+                      <b id="tutor-enabled-label">AI 튜터 사용 중</b>
+                      <small>끄면 학생 화면에서 질문 입력과 힌트 버튼이 바로 잠겨요. 평가 시간에 사용하세요.</small>
+                    </span>
+                  </label>
+                  <label class="tutor-field" id="tutor-off-field" hidden>
+                    <span class="tutor-label">꺼져 있을 때 학생에게 보일 문구</span>
+                    <input class="tutor-input" id="tutor-off-message" maxlength="120" placeholder="지금은 선생님이 AI 튜터를 잠시 꺼 두었어요. 궁금한 점은 선생님께 질문해 주세요." />
+                  </label>
+                </section>
+
+                <!-- 프리셋 -->
+                <section class="tutor-block">
+                  <h3 class="tutor-block-title"><svg class="icon"><use href="#i-sparkle"></use></svg>수업 상황별 빠른 설정</h3>
+                  <div class="tutor-presets" id="tutor-presets"></div>
+                </section>
+
+                <!-- 수업 안내 -->
+                <section class="tutor-block">
+                  <h3 class="tutor-block-title"><svg class="icon"><use href="#i-note"></use></svg>오늘의 수업 안내 <small>학생 튜터 창 위에 표시되고, 튜터도 함께 참고해요</small></h3>
+                  <textarea class="tutor-input" id="tutor-announcement" rows="2" maxlength="200" placeholder="예) 오늘은 for 문 미션까지 끝내는 것이 목표예요. 막히면 먼저 오류 메시지 마지막 줄을 읽어 보세요."></textarea>
+                  <span class="tutor-count" data-count-for="tutor-announcement"></span>
+                </section>
+
+                <!-- 지시 -->
+                <section class="tutor-block">
+                  <h3 class="tutor-block-title"><svg class="icon"><use href="#i-message"></use></svg>튜터에게 내리는 지시 <small>한 줄에 하나씩 · 정답 코드 금지 등 기본 규칙은 그대로 지켜져요</small></h3>
+                  <textarea class="tutor-input tutor-instructions" id="tutor-instructions" rows="5" maxlength="1000" placeholder="예) 답변 끝에 학생이 스스로 확인해 볼 질문을 하나 덧붙인다.&#10;예) 리스트는 아직 배우지 않았으니 쓰지 않는다."></textarea>
+                  <span class="tutor-count" data-count-for="tutor-instructions"></span>
+                  <div class="tutor-quick" id="tutor-quick" aria-label="자주 쓰는 지시 추가"></div>
+                </section>
+
+                <!-- 힌트 · 질문 제한 -->
+                <section class="tutor-block tutor-grid2">
+                  <div>
+                    <h3 class="tutor-block-title"><svg class="icon"><use href="#i-bulb"></use></svg>힌트 단계 상한</h3>
+                    <div class="seg" id="tutor-hint" role="radiogroup" aria-label="힌트 단계 상한"></div>
+                    <p class="tutor-help" id="tutor-hint-help"></p>
+                  </div>
+                  <div>
+                    <h3 class="tutor-block-title"><svg class="icon"><use href="#i-help"></use></svg>차시당 질문 횟수</h3>
+                    <div class="seg" id="tutor-max" role="radiogroup" aria-label="차시당 질문 횟수"></div>
+                    <p class="tutor-help" id="tutor-max-help"></p>
+                  </div>
+                </section>
+
+                <!-- 답변 스타일 -->
+                <section class="tutor-block">
+                  <h3 class="tutor-block-title"><svg class="icon"><use href="#i-pencil"></use></svg>답변 스타일</h3>
+                  <div class="tutor-style">
+                    <span class="tutor-label">길이</span><div class="seg" id="tutor-length" role="radiogroup" aria-label="답변 길이"></div>
+                    <span class="tutor-label">말투</span><div class="seg" id="tutor-tone" role="radiogroup" aria-label="말투"></div>
+                    <span class="tutor-label">예시 코드</span><div class="seg" id="tutor-examples" role="radiogroup" aria-label="예시 코드"></div>
+                  </div>
+                </section>
+
+                <!-- 차시별 메모 -->
+                <details class="tutor-block tutor-notes" id="tutor-notes-box">
+                  <summary><svg class="icon"><use href="#i-book"></use></svg>차시별 지시 메모 <b class="tutor-notes-count" id="tutor-notes-count"></b></summary>
+                  <p class="tutor-help">학생이 해당 차시를 공부할 때만 튜터에게 전달돼요. 예) "range(1, 6)이 5까지라는 점을 꼭 짚어 주세요."</p>
+                  <div class="tutor-notes-list" id="tutor-notes"></div>
+                </details>
+              </form>
+
+              <aside class="tutor-side">
+                <section class="tutor-block">
+                  <h3 class="tutor-block-title"><svg class="icon"><use href="#i-monitor"></use></svg>학생 화면 미리보기</h3>
+                  <div class="tutor-preview" id="tutor-preview"></div>
+                </section>
+                <section class="tutor-block">
+                  <h3 class="tutor-block-title"><svg class="icon"><use href="#i-chart"></use></svg>오늘 튜터 사용 현황</h3>
+                  <div id="tutor-usage"></div>
+                </section>
+                <details class="tutor-block tutor-prompt">
+                  <summary><svg class="icon"><use href="#i-code"></use></svg>튜터에게 전달되는 지시문 보기</summary>
+                  <label class="tutor-prompt-lesson">
+                    <span>차시</span>
+                    <select id="tutor-prompt-lesson"></select>
+                  </label>
+                  <pre class="tutor-prompt-text" id="tutor-prompt-text"></pre>
+                </details>
+              </aside>
+            </div>
+          </section>
+
+          <section class="card admin-card span-5" aria-labelledby="help-title" data-panel="overview">
             <div class="card-head">
               <h2 class="card-title" id="help-title"><span class="card-icon tone-rose"><svg class="icon"><use href="#i-hand"></use></svg></span>도움이 필요한 학생</h2>
               <span class="chip tone-rose" id="help-count">0</span>
@@ -101,7 +315,37 @@
             <ul class="help-list" id="help-list"></ul>
           </section>
 
-          <section class="card admin-card span-7" aria-labelledby="logins-title">
+          <section class="card admin-card span-7" aria-labelledby="spread-title" data-panel="overview">
+            <div class="card-head">
+              <h2 class="card-title" id="spread-title"><span class="card-icon tone-indigo"><svg class="icon"><use href="#i-chart"></use></svg></span>진도 분포</h2>
+              <span class="chip tone-muted" id="spread-chip"></span>
+            </div>
+            <div id="spread"></div>
+          </section>
+
+          <section class="card admin-card span-5" aria-labelledby="trouble-title" data-panel="overview">
+            <div class="card-head">
+              <h2 class="card-title" id="trouble-title"><span class="card-icon tone-rose"><svg class="icon"><use href="#i-bug"></use></svg></span>다시 설명이 필요한 것</h2>
+            </div>
+            <div class="trouble" id="trouble"></div>
+          </section>
+
+          <section class="card admin-card span-7" aria-labelledby="hourly-title" data-panel="overview">
+            <div class="card-head">
+              <h2 class="card-title" id="hourly-title"><span class="card-icon tone-cyan"><svg class="icon"><use href="#i-activity"></use></svg></span>오늘 시간대별 실습량</h2>
+              <span class="chip tone-muted" id="hourly-chip"></span>
+            </div>
+            <div id="hourly"></div>
+          </section>
+
+          <section class="card admin-card span-5" aria-labelledby="achv-title" data-panel="overview">
+            <div class="card-head">
+              <h2 class="card-title" id="achv-title"><span class="card-icon tone-green"><svg class="icon"><use href="#i-trophy"></use></svg></span>오늘의 성과</h2>
+            </div>
+            <div id="achievements"></div>
+          </section>
+
+          <section class="card admin-card span-7" aria-labelledby="logins-title" data-panel="overview">
             <div class="card-head">
               <h2 class="card-title" id="logins-title"><span class="card-icon tone-indigo"><svg class="icon"><use href="#i-chart"></use></svg></span>최근 14일 접속 현황</h2>
               <span class="chart-legend"><i class="lg-students"></i>접속 학생 수 <i class="lg-logins"></i>로그인 횟수</span>
@@ -109,7 +353,7 @@
             <div class="login-chart" id="login-chart"></div>
           </section>
 
-          <section class="card admin-card span-12" aria-labelledby="students-title">
+          <section class="card admin-card span-12" aria-labelledby="students-title" data-panel="students">
             <div class="card-head students-head">
               <h2 class="card-title" id="students-title"><span class="card-icon tone-purple"><svg class="icon"><use href="#i-users"></use></svg></span>학생 관리</h2>
               <div class="students-tools">
@@ -123,6 +367,7 @@
                   <option value="progress-desc">진도 높은순</option>
                   <option value="progress-asc">진도 낮은순</option>
                   <option value="xp">XP 높은순</option>
+                  <option value="number">반 · 번호순</option>
                 </select>
                 <div class="bulk-actions">
                   <button class="btn btn-primary" id="bulk-message" type="button" disabled>
@@ -130,6 +375,9 @@
                   </button>
                   <button class="btn btn-diagnose" id="bulk-diagnose" type="button" disabled title="체크한 학생의 학습 진단 결과 보기">
                     <svg class="icon"><use href="#i-chart"></use></svg><span>학생 진단</span><b class="bulk-count" id="diagnose-count" hidden></b>
+                  </button>
+                  <button class="btn btn-group" id="bulk-group" type="button" disabled title="체크한 학생의 반 · 번호 지정">
+                    <svg class="icon"><use href="#i-users"></use></svg><span>반 지정</span><b class="bulk-count" id="group-count" hidden></b>
                   </button>
                 </div>
               </div>
@@ -140,6 +388,7 @@
                 <thead>
                   <tr>
                     <th class="col-check"><input type="checkbox" id="check-all" class="st-check" aria-label="보이는 학생 모두 선택" /></th>
+                    <th>반 · 번호</th>
                     <th>학생</th>
                     <th>상태</th>
                     <th>진도</th>
@@ -157,7 +406,7 @@
             </div>
           </section>
 
-          <section class="card admin-card span-7" aria-labelledby="lessons-title">
+          <section class="card admin-card span-7" aria-labelledby="lessons-title" data-panel="overview">
             <div class="card-head">
               <h2 class="card-title" id="lessons-title"><span class="card-icon tone-green"><svg class="icon"><use href="#i-map"></use></svg></span>차시별 진도 현황</h2>
               <span class="chip tone-muted" id="lesson-avg"></span>
@@ -165,7 +414,7 @@
             <ol class="lesson-stats" id="lesson-stats"></ol>
           </section>
 
-          <section class="card admin-card span-5 feed-card" aria-label="활동 기록">
+          <section class="card admin-card span-5 feed-card" aria-label="활동 기록" data-panel="overview logs">
             <div class="card-head">
               <div class="seg" role="tablist" aria-label="기록 종류">
                 <button type="button" role="tab" class="seg-btn" data-feed="activity" aria-selected="true"><svg class="icon"><use href="#i-activity"></use></svg>실시간 활동</button>
@@ -221,6 +470,151 @@
               <button class="btn btn-sm" type="button" data-close>취소</button>
               <button class="btn btn-sm btn-primary" type="submit" id="bulk-send" disabled>
                 <svg class="icon"><use href="#i-send"></use></svg><span>보내기</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- 학생을 선택했을 때 나타나는 도구 막대 -->
+    <div class="select-bar" id="select-bar" role="toolbar" aria-label="선택한 학생" hidden>
+      <span class="select-bar-count"><b id="select-bar-count">0</b>명 선택</span>
+      <button type="button" class="select-bar-btn" data-sel="message"><svg class="icon"><use href="#i-send"></use></svg><span>메시지</span></button>
+      <button type="button" class="select-bar-btn" data-sel="diagnose"><svg class="icon"><use href="#i-chart"></use></svg><span>진단</span></button>
+      <button type="button" class="select-bar-btn" data-sel="group"><svg class="icon"><use href="#i-users"></use></svg><span>반 지정</span></button>
+      <button type="button" class="select-bar-btn is-hammer" data-sel="nudge"><svg class="icon"><use href="#i-zap"></use></svg><span>뿅망치</span></button>
+      <button type="button" class="select-bar-btn" data-sel="csv"><svg class="icon"><use href="#i-download"></use></svg><span>CSV</span></button>
+      <button type="button" class="select-bar-btn is-ghost" data-sel="clear" aria-label="선택 해제" title="선택 해제"><svg class="icon"><use href="#i-x"></use></svg></button>
+    </div>
+
+    <!-- 명부 일괄 등록 -->
+    <dialog class="dialog roster-dialog" id="roster-dialog" aria-labelledby="roster-dialog-title">
+      <form method="dialog" id="roster-form">
+        <div class="dialog-head">
+          <div>
+            <h2 id="roster-dialog-title">명부 등록</h2>
+            <p>엑셀·한글 표에서 복사해 붙여 넣으면 반·번호가 한 번에 지정돼요.</p>
+          </div>
+          <button class="icon-btn" type="button" data-close aria-label="닫기">
+            <svg class="icon"><use href="#i-x"></use></svg>
+          </button>
+        </div>
+        <div class="dialog-body">
+          <label class="field">
+            <span>한 줄에 한 명 · <code>반, 번호, 이름, 이메일</code> (열 순서는 달라도 돼요)</span>
+            <textarea id="roster-text" class="note roster-text" rows="7" spellcheck="false" placeholder="1반, 1, 김민준, minjun@school.kr&#10;1반, 2, 이서연, seoyeon@school.kr&#10;2반, 1, 박지호, jiho@school.kr"></textarea>
+          </label>
+          <div class="roster-preview" id="roster-preview"></div>
+          <div class="msg-actions">
+            <small class="muted">아직 로그인하지 않은 학생은 첫 로그인 때 자동으로 반이 지정돼요.</small>
+            <div class="msg-buttons">
+              <button class="btn btn-sm" type="button" data-close>취소</button>
+              <button class="btn btn-sm btn-primary" type="submit" id="roster-save" disabled>
+                <svg class="icon"><use href="#i-check"></use></svg><span>등록</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- 반 이름 바꾸기 -->
+    <dialog class="dialog class-edit-dialog" id="class-edit-dialog" aria-labelledby="class-edit-title">
+      <form method="dialog" id="class-edit-form">
+        <div class="dialog-head">
+          <div>
+            <h2 id="class-edit-title">반 이름 바꾸기</h2>
+            <p id="class-edit-sub"></p>
+          </div>
+          <button class="icon-btn" type="button" data-close aria-label="닫기">
+            <svg class="icon"><use href="#i-x"></use></svg>
+          </button>
+        </div>
+        <div class="dialog-body">
+          <label class="field">
+            <span>새 반 이름</span>
+            <input id="class-edit-name" type="text" maxlength="20" autocomplete="off" required />
+          </label>
+          <p class="field-help">이미 있는 반 이름을 입력하면 두 반이 하나로 합쳐져요.</p>
+          <div class="msg-actions">
+            <span></span>
+            <div class="msg-buttons">
+              <button class="btn btn-sm" type="button" data-close>취소</button>
+              <button class="btn btn-sm btn-primary" type="submit"><svg class="icon"><use href="#i-check"></use></svg><span>바꾸기</span></button>
+            </div>
+          </div>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- 주의 환기 이벤트 (뿅망치 등) -->
+    <dialog class="dialog nudge-dialog" id="nudge-dialog" aria-labelledby="nudge-dialog-title">
+      <form method="dialog" id="nudge-form">
+        <div class="dialog-head">
+          <div>
+            <h2 id="nudge-dialog-title">주의 환기 이벤트</h2>
+            <p id="nudge-dialog-sub"></p>
+          </div>
+          <button class="icon-btn" type="button" data-close aria-label="닫기">
+            <svg class="icon"><use href="#i-x"></use></svg>
+          </button>
+        </div>
+        <div class="dialog-body">
+          <div class="nudge-types" id="nudge-types" role="radiogroup" aria-label="이벤트 종류"></div>
+          <label class="field">
+            <span>함께 보낼 한마디 (선택)</span>
+            <input id="nudge-text" type="text" maxlength="60" autocomplete="off" />
+          </label>
+          <div class="msg-actions">
+            <button class="btn btn-sm btn-soft" type="button" id="nudge-preview">
+              <svg class="icon"><use href="#i-eye"></use></svg><span>미리보기</span>
+            </button>
+            <div class="msg-buttons">
+              <button class="btn btn-sm" type="button" data-close>취소</button>
+              <button class="btn btn-sm btn-primary" type="submit" id="nudge-send">
+                <svg class="icon"><use href="#i-zap"></use></svg><span>보내기</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- 선택한 학생 반 · 번호 지정 -->
+    <dialog class="dialog group-dialog" id="group-dialog" aria-labelledby="group-dialog-title">
+      <form method="dialog" id="group-form">
+        <div class="dialog-head">
+          <div>
+            <h2 id="group-dialog-title">반 · 번호 지정</h2>
+            <p id="group-dialog-sub"></p>
+          </div>
+          <button class="icon-btn" type="button" data-close aria-label="닫기">
+            <svg class="icon"><use href="#i-x"></use></svg>
+          </button>
+        </div>
+        <div class="dialog-body">
+          <label class="field">
+            <span>반 이름</span>
+            <input id="group-name" type="text" maxlength="20" list="group-options" placeholder="예: 1반, 2-3, 정보A" autocomplete="off" />
+            <datalist id="group-options"></datalist>
+          </label>
+          <p class="field-help">비워 두고 저장하면 선택한 학생의 반 지정을 해제해요.</p>
+          <label class="check-field">
+            <input type="checkbox" id="group-auto-number" checked />
+            <span>이름 가나다순으로 번호 자동 매기기</span>
+          </label>
+          <label class="field" id="group-start-field">
+            <span>시작 번호</span>
+            <input id="group-start" type="number" min="1" max="999" value="1" />
+          </label>
+          <ul class="group-preview" id="group-preview" aria-label="미리보기"></ul>
+          <div class="msg-actions">
+            <small class="muted">반·번호는 선생님만 볼 수 있어요.</small>
+            <div class="msg-buttons">
+              <button class="btn btn-sm" type="button" data-close>취소</button>
+              <button class="btn btn-sm btn-primary" type="submit" id="group-save">
+                <svg class="icon"><use href="#i-check"></use></svg><span>저장</span>
               </button>
             </div>
           </div>

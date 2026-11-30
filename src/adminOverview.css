@@ -1,0 +1,595 @@
+/* =========================================================
+   교사 대시보드 · 수업 현황(개요) 보강
+   (styles.css의 디자인 토큰 사용)
+   ========================================================= */
+
+/* ---------- 지금 수업 · 추천 조치 ---------- */
+.pulse-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  gap: 24px;
+  margin-bottom: 20px;
+  padding: 22px 24px;
+  background:
+    radial-gradient(circle at 0% 0%, var(--indigo-soft), transparent 55%),
+    var(--surface);
+}
+
+.pulse-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--indigo-ink);
+}
+
+.pulse-live {
+  width: 9px;
+  height: 9px;
+  background: var(--success);
+  border-radius: 50%;
+  box-shadow: 0 0 0 4px var(--green-soft);
+  animation: pulse 1.6s ease-in-out infinite;
+}
+
+.pulse-nums {
+  display: grid;
+  grid-template-columns: 1.3fr repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.pulse-nums > div {
+  display: flex;
+  flex-direction: column;
+  padding: 12px 14px;
+  background: var(--tone-soft, var(--surface-2));
+  border-radius: 14px;
+}
+
+.pulse-nums b {
+  font-size: 30px;
+  font-weight: 900;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: var(--tone-ink, var(--text-strong));
+  font-variant-numeric: tabular-nums;
+}
+
+.pulse-nums span {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--tone-ink, var(--text-muted));
+}
+
+.pulse-nums small {
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.pulse-bar {
+  display: flex;
+  gap: 3px;
+  height: 14px;
+  overflow: hidden;
+  background: var(--surface-3);
+  border-radius: 999px;
+}
+
+.pulse-bar i {
+  min-width: 6px;
+  transition: flex 0.6s ease;
+}
+
+.pulse-bar .is-active,
+.pulse-legend .is-active {
+  background: var(--success);
+}
+
+.pulse-bar .is-idle,
+.pulse-legend .is-idle {
+  background: var(--warning);
+}
+
+.pulse-bar .is-away,
+.pulse-legend .is-away {
+  background: var(--danger);
+}
+
+.pulse-bar .is-off,
+.pulse-legend .is-off {
+  background: var(--border-strong);
+}
+
+.pulse-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 10px 0 0;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.pulse-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.pulse-legend i {
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+}
+
+.pulse-recs h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 10px;
+  font-size: 14.5px;
+  font-weight: 800;
+  color: var(--text-strong);
+}
+
+.pulse-recs h3 .icon {
+  color: var(--warning);
+}
+
+.pulse-recs ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rec {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 10px 10px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--tone);
+  border-radius: 12px;
+}
+
+.rec-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  color: var(--tone-ink);
+  background: var(--tone-soft);
+  border-radius: 10px;
+}
+
+.rec-icon .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.rec-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.4;
+}
+
+.rec-text b {
+  font-size: 13.5px;
+  color: var(--text-strong);
+}
+
+.rec-text small {
+  overflow: hidden;
+  font-size: 12px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.rec .btn {
+  flex: none;
+}
+
+.rec .btn .icon {
+  width: 14px;
+  height: 14px;
+}
+
+.rec-ok {
+  background: var(--green-soft);
+}
+
+/* ---------- 진도 분포 ---------- */
+.spread-chart {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  align-items: end;
+  gap: 8px;
+  height: 170px;
+}
+
+.spread-col {
+  display: grid;
+  grid-template-rows: 18px 1fr 20px;
+  height: 100%;
+  text-align: center;
+}
+
+.spread-n {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--indigo-ink);
+}
+
+.spread-bar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  border-bottom: 1px solid var(--border);
+}
+
+.spread-bar i {
+  width: 70%;
+  min-height: 2px;
+  background: linear-gradient(180deg, var(--primary), var(--secondary));
+  border-radius: 6px 6px 2px 2px;
+  transition: height 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.spread-col.is-median .spread-bar i {
+  background: linear-gradient(180deg, var(--accent), var(--primary));
+  box-shadow: 0 0 0 3px var(--cyan-soft);
+}
+
+.spread-x {
+  padding-top: 4px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.spread-axis {
+  margin: 8px 0 0;
+  font-size: 12.5px;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.spread-axis b {
+  color: var(--text-strong);
+}
+
+.spread-lag {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.spread-lag .dx-label {
+  display: block;
+  margin-bottom: 8px;
+}
+
+.spread-lag ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lag-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 10px 0 4px;
+  font-size: 13px;
+  color: var(--text);
+  background: var(--orange-soft);
+  border: 1px solid color-mix(in srgb, var(--warning) 35%, transparent);
+  border-radius: 999px;
+}
+
+.lag-chip .avatar {
+  width: 24px;
+  height: 24px;
+  font-size: 11px;
+  box-shadow: none;
+}
+
+.lag-chip b {
+  font-size: 12px;
+  color: var(--orange-ink);
+}
+
+.spread-ok {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 12px 0 0;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--green-ink);
+}
+
+/* ---------- 다시 설명이 필요한 것 ---------- */
+.trouble {
+  display: grid;
+  gap: 18px;
+}
+
+.trouble-block h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 10px;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--text-strong);
+}
+
+.trouble-block h3 .icon {
+  width: 15px;
+  height: 15px;
+  color: var(--primary);
+}
+
+.trouble-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.trouble-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+  font-size: 13px;
+}
+
+.trouble-top b {
+  color: var(--rose-ink);
+}
+
+.trouble-top span {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.trouble-list .bar {
+  height: 6px;
+}
+
+.trouble-list small {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.trouble-sub {
+  margin: -4px 0 10px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.topic-cloud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.topic {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  font-size: calc(12.5px + var(--w, 0) * 3px);
+  font-weight: 700;
+  color: var(--indigo-ink);
+  background: color-mix(in srgb, var(--primary) calc(8% + var(--w, 0) * 16%), var(--surface));
+  border-radius: 999px;
+}
+
+.topic b {
+  font-size: 11.5px;
+  font-weight: 800;
+  opacity: 0.8;
+}
+
+.topic.is-warn {
+  color: var(--orange-ink);
+  background: var(--orange-soft);
+}
+
+/* ---------- 시간대별 실습량 ---------- */
+.hourly {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  height: 190px;
+}
+
+.hour {
+  display: grid;
+  flex: 1;
+  grid-template-rows: 18px 1fr 20px;
+  height: 100%;
+  min-width: 0;
+  text-align: center;
+}
+
+.hour-n {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--cyan-ink);
+}
+
+.hour-bar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 2px;
+  border-bottom: 1px solid var(--border);
+}
+
+.hour-bar i {
+  width: 22%;
+  max-width: 14px;
+  min-height: 2px;
+  border-radius: 4px 4px 1px 1px;
+  transition: height 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hour-bar .is-run,
+.hourly-legend .lg-run {
+  background: var(--primary);
+}
+
+.hour-bar .is-grade,
+.hourly-legend .lg-grade {
+  background: var(--secondary);
+}
+
+.hour-bar .is-ask,
+.hourly-legend .lg-ask {
+  background: var(--warning);
+}
+
+.hour-x {
+  padding-top: 4px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.hour.is-now .hour-x {
+  font-weight: 900;
+  color: var(--text-strong);
+}
+
+.hourly-legend {
+  justify-content: center;
+  margin-top: 10px;
+}
+
+/* ---------- 오늘의 성과 ---------- */
+.achv-sum {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  font-size: 13px;
+  color: var(--green-ink);
+  background: var(--green-soft);
+  border-radius: 12px;
+}
+
+.achv-sum b {
+  font-weight: 900;
+}
+
+.achv-list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.achv-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 4px;
+  font-size: 13px;
+  border-bottom: 1px solid var(--border);
+}
+
+.achv-list li:last-child {
+  border-bottom: 0;
+}
+
+.achv-badge {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  color: #fff;
+  background: var(--success);
+  border-radius: 50%;
+}
+
+.achv-badge .icon {
+  width: 12px;
+  height: 12px;
+  stroke-width: 3;
+}
+
+.achv-lesson {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.achv-list time {
+  font-size: 12px;
+  color: var(--text-faint);
+  white-space: nowrap;
+}
+
+@media (max-width: 1100px) {
+  .pulse-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 760px) {
+  .pulse-card {
+    padding: 18px 16px;
+  }
+
+  .pulse-nums {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pulse-nums b {
+    font-size: 24px;
+  }
+
+  .rec {
+    flex-wrap: wrap;
+  }
+
+  .rec .btn {
+    margin-left: 42px;
+  }
+
+  .spread-chart {
+    gap: 4px;
+    height: 150px;
+  }
+
+  .hourly {
+    gap: 4px;
+  }
+}

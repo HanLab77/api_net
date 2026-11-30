@@ -273,3 +273,72 @@ export function markTeacherMessageRead(uid, id) {
 export function deleteTeacherMessage(uid, id) {
   return deleteDoc(doc(db, 'users', uid, 'messages', id))
 }
+
+// ---------- 접속 상태 (순찰용) ----------
+// users/{uid}.presence: { state: 'active'|'idle'|'away', since, beatAt, date, awayCount, awayMs }
+// 학생 화면이 1분마다, 그리고 상태가 바뀔 때마다 기록합니다.
+
+export function writePresence(uid, presence) {
+  return setDoc(doc(db, 'users', uid), { presence }, { merge: true })
+}
+
+// ---------- 주의 환기 이벤트 (뿅망치 등) ----------
+// users/{학생 uid}/nudges/{id}: { type, text, fromUid, fromName, at, ackAt }
+// 보내기·삭제는 관리자만, 확인 표시(ackAt)는 학생 본인만 (firestore.rules)
+
+export const NUDGE_TYPES = ['hammer', 'alarm', 'rocket']
+export const NUDGE_TEXT_MAX = 60
+
+const nudgesOf = (uid) => collection(db, 'users', uid, 'nudges')
+
+/** 교사가 학생(들)에게 주의 환기 이벤트를 보냅니다. @returns {Promise<Map<string,string>>} uid → 이벤트 id */
+export async function sendNudges(uids, type, text, from) {
+  const data = {
+    type: NUDGE_TYPES.includes(type) ? type : 'hammer',
+    text: (text ?? '').trim().slice(0, NUDGE_TEXT_MAX),
+    fromUid: from.uid,
+    fromName: from.name,
+    at: serverTimestamp(),
+    ackAt: null,
+  }
+  const ids = new Map()
+  for (let i = 0; i < uids.length; i += 500) {
+    const batch = writeBatch(db)
+    for (const uid of uids.slice(i, i + 500)) {
+      const ref = doc(nudgesOf(uid))
+      ids.set(uid, ref.id)
+      batch.set(ref, data)
+    }
+    await batch.commit()
+  }
+  return ids
+}
+
+/** 학생 화면: 아직 확인하지 않은 이벤트 실시간 구독 */
+export function watchNudges(uid, callback, onError = (err) => console.warn('이벤트 구독 실패', err)) {
+  return onSnapshot(
+    query(nudgesOf(uid), orderBy('at', 'desc'), limit(10)),
+    (snap) =>
+      callback(
+        snap.docs.map((d) => {
+          const n = d.data({ serverTimestamps: 'estimate' })
+          return { id: d.id, type: n.type, text: n.text ?? '', fromName: n.fromName ?? '선생님', at: n.at?.toMillis?.() ?? Date.now(), ackAt: n.ackAt?.toMillis?.() ?? null }
+        }),
+      ),
+    onError,
+  )
+}
+
+/** 교사 화면: 보낸 이벤트 하나의 확인 여부 구독 */
+export function watchNudge(uid, id, callback) {
+  return onSnapshot(doc(db, 'users', uid, 'nudges', id), (snap) => {
+    if (!snap.exists()) return
+    const n = snap.data({ serverTimestamps: 'estimate' })
+    callback({ id, type: n.type, at: n.at?.toMillis?.() ?? Date.now(), ackAt: n.ackAt?.toMillis?.() ?? null })
+  })
+}
+
+/** 학생이 이벤트를 확인했음을 기록합니다. */
+export function ackNudge(uid, id) {
+  return updateDoc(doc(db, 'users', uid, 'nudges', id), { ackAt: serverTimestamp() })
+}

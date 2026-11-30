@@ -97,7 +97,7 @@ function clampIndex(i) {
   return Math.min(Math.max(Number(i) || 0, 0), LESSONS.length - 1)
 }
 
-const RECORD_DEFAULTS = { done: false, code: null, stdin: null, hintLevel: 0, hintMark: null, stuck: 0, runCount: 0, gradeCount: 0, chat: [] }
+const RECORD_DEFAULTS = { done: false, code: null, stdin: null, hintLevel: 0, hintMark: null, askCount: 0, stuck: 0, runCount: 0, gradeCount: 0, chat: [] }
 const initialized = new Set()
 
 /** 차시별 학습 기록. 항상 같은 객체를 돌려주므로 직접 수정한 뒤 persist()로 저장합니다. */

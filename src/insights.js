@@ -82,7 +82,7 @@ export function analyzeChats(progress = {}) {
 
 // ---------- 오류 유형 → 부족한 개념 ----------
 
-const ERROR_CONCEPTS = {
+export const ERROR_CONCEPTS = {
   SyntaxError: { concept: '기본 문법 (괄호·따옴표·콜론)', tip: '괄호·따옴표 짝과 if/for 끝의 콜론(:)을 스스로 점검하는 체크리스트를 주세요.' },
   IndentationError: { concept: '들여쓰기와 코드 블록', tip: 'if·for·def 아래 줄이 같은 칸만큼 들여써져야 하는 이유를 블록 개념으로 설명해 주세요.' },
   NameError: { concept: '변수 정의와 이름', tip: '변수를 먼저 만든 뒤 사용해야 한다는 순서와 철자·대소문자 확인 습관을 지도해 주세요.' },
