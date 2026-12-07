@@ -21,13 +21,32 @@ import {
   sameTutorConfig,
 } from './tutorPolicy.js'
 
+// 적용 범위 키: 'global' | 'class:<반 이름>' | 'student:<uid>'
+// 학생에게 적용되는 순서: 학생 개별 설정 → 반 설정 → 전체 설정
 const GLOBAL = 'global'
 const MAX_CHOICES = [0, 5, 10, 20]
+const classKey = (group) => `class:${group}`
+const studentKey = (uid) => `student:${uid}`
+
+function parseScope(key = GLOBAL) {
+  if (key.startsWith('class:')) return { kind: 'class', group: key.slice(6) }
+  if (key.startsWith('student:')) return { kind: 'student', uid: key.slice(8) }
+  return { kind: 'global' }
+}
 
 /** 반 이름 → 문서 ID (Firestore ID에 쓸 수 없는 문자를 피하기 위해 코드값으로 변환) */
 export function classDocId(group) {
   return `class_${[...group].map((c) => c.codePointAt(0).toString(36)).join('-')}`
 }
+
+/** 학생 개별 설정 문서 ID */
+export const studentDocId = (uid) => `student_${uid}`
+
+const SCOPE_KINDS = [
+  { kind: 'global', label: '전체' },
+  { kind: 'class', label: '반별' },
+  { kind: 'student', label: '학생별' },
+]
 
 const startOfDay = (ms = Date.now()) => {
   const d = new Date(ms)
@@ -91,7 +110,8 @@ export function createTutorAdmin(deps) {
   const t = {
     configs: new Map(), // 문서 ID → 원본 데이터
     loaded: false,
-    scope: null, // GLOBAL | 반 이름
+    scope: null, // 적용 범위 키 (GLOBAL | class:반 | student:uid)
+    lastPick: { class: null, student: null }, // 범위 종류별로 마지막에 고른 대상
     base: null, // 저장된 설정 (비교용)
     draft: null, // 편집 중인 설정
     saving: false,
@@ -101,17 +121,67 @@ export function createTutorAdmin(deps) {
 
   // ---------- 범위 ----------
 
-  const docIdOf = (scope) => (scope === GLOBAL ? GLOBAL : classDocId(scope))
-  const globalConfig = () => normalizeTutorConfig(t.configs.get(GLOBAL) ?? DEFAULT_TUTOR_CONFIG)
-  const hasOverride = (scope) => scope !== GLOBAL && t.configs.has(classDocId(scope))
+  const meta = () => deps.getMeta()
+  const studentById = (uid) => deps.getRawStudents().find((s) => s.uid === uid)
+  const groupOf = (uid) => meta().get(uid)?.group ?? ''
+
+  const docIdOf = (key) => {
+    const sc = parseScope(key)
+    return sc.kind === 'class' ? classDocId(sc.group) : sc.kind === 'student' ? studentDocId(sc.uid) : GLOBAL
+  }
+  const hasOverride = (key) => key !== GLOBAL && t.configs.has(docIdOf(key))
+
+  /** 따로 설정이 없을 때 따르는 바로 위 범위 (학생 → 그 반 설정이 있으면 반, 없으면 전체) */
+  function parentOf(key) {
+    const sc = parseScope(key)
+    if (sc.kind === 'student') {
+      const g = groupOf(sc.uid)
+      return g && hasOverride(classKey(g)) ? classKey(g) : GLOBAL
+    }
+    return GLOBAL
+  }
+  /** 이 범위에 실제로 적용되는 설정을 가진 범위 */
+  const sourceOf = (key) => (key === GLOBAL || hasOverride(key) ? key : sourceOf(parentOf(key)))
   /** 이 범위에 실제로 적용 중인 설정 */
-  const effectiveOf = (scope) => normalizeTutorConfig(scope !== GLOBAL && hasOverride(scope) ? t.configs.get(classDocId(scope)) : (t.configs.get(GLOBAL) ?? DEFAULT_TUTOR_CONFIG))
-  const overriddenGroups = () => deps.groupNames().filter((g) => hasOverride(g))
-  const studentsOf = (scope) => {
+  const effectiveOf = (key) => normalizeTutorConfig(t.configs.get(docIdOf(sourceOf(key))) ?? DEFAULT_TUTOR_CONFIG)
+
+  const studentsOf = (key) => {
+    const sc = parseScope(key)
     const all = deps.getRawStudents()
-    if (scope === GLOBAL) return all
-    const meta = deps.getMeta()
-    return all.filter((s) => meta.get(s.uid)?.group === scope)
+    if (sc.kind === 'student') return all.filter((s) => s.uid === sc.uid)
+    if (sc.kind === 'class') return all.filter((s) => groupOf(s.uid) === sc.group)
+    return all
+  }
+
+  const scopeLabel = (key = t.scope) => {
+    const sc = parseScope(key)
+    if (sc.kind === 'class') return sc.group
+    if (sc.kind === 'student') return `${studentById(sc.uid)?.name ?? '학생'} 학생`
+    return '전체 학생'
+  }
+  const sourceLabel = (key) => {
+    const sc = parseScope(key)
+    return sc.kind === 'class' ? `${sc.group} 설정` : sc.kind === 'student' ? '개별 설정' : '전체 설정'
+  }
+
+  /** 따로 설정된 범위 목록 (반 → 학생 순) */
+  function overrideKeys() {
+    const classes = []
+    const students = []
+    for (const [id, d] of t.configs) {
+      if (id === GLOBAL) continue
+      if (d.scope === 'student' && d.uid) students.push(studentKey(d.uid))
+      else if (d.scope === 'class' && d.group) classes.push(classKey(d.group))
+    }
+    return [...classes.sort(), ...students]
+  }
+
+  /** 지금 범위가 더 이상 없으면 (반 삭제 · 학생 없음) 전체로 */
+  function validScope(key) {
+    const sc = parseScope(key)
+    if (sc.kind === 'class') return deps.groupNames().includes(sc.group)
+    if (sc.kind === 'student') return !deps.isReady() || Boolean(studentById(sc.uid))
+    return true
   }
 
   function loadDraft(scope = t.scope) {
@@ -133,7 +203,7 @@ export function createTutorAdmin(deps) {
         t.loaded = true
         if (!t.scope) {
           const filter = deps.getClassFilter()
-          t.scope = filter !== 'all' && filter !== '__none' && deps.groupNames().includes(filter) ? filter : GLOBAL
+          t.scope = filter !== 'all' && filter !== '__none' && deps.groupNames().includes(filter) ? classKey(filter) : GLOBAL
         }
         // 편집 중이 아니면 저장된 값으로 새로 고침 (편집 중인 내용은 지키기)
         if (!dirty) loadDraft()
@@ -158,7 +228,7 @@ export function createTutorAdmin(deps) {
     if (!t.loaded || !deps.isReady()) return
     for (const [id, data] of t.configs) {
       if (id === GLOBAL || data.scope !== 'class' || t.syncing.has(id)) continue
-      const uids = studentsOf(data.group)
+      const uids = studentsOf(classKey(data.group))
         .map((s) => s.uid)
         .sort()
       const current = [...(data.uids ?? [])].sort()
@@ -175,10 +245,15 @@ export function createTutorAdmin(deps) {
     const config = normalizeTutorConfig(t.draft)
     const admin = deps.getAdmin()
     const data = { ...config, updatedAt: serverTimestamp(), by: admin?.name ?? '' }
-    if (t.scope !== GLOBAL) {
+    const sc = parseScope(t.scope)
+    if (sc.kind === 'class') {
       data.scope = 'class'
-      data.group = t.scope
+      data.group = sc.group
       data.uids = studentsOf(t.scope).map((s) => s.uid)
+    } else if (sc.kind === 'student') {
+      data.scope = 'student'
+      data.uid = sc.uid
+      data.uids = [sc.uid] // 학생은 자기 문서만 읽을 수 있음
     }
     t.saving = true
     renderSaveState()
@@ -209,20 +284,60 @@ export function createTutorAdmin(deps) {
 
   async function removeOverride() {
     if (t.scope === GLOBAL || !hasOverride(t.scope)) return
-    if (!confirm(`${t.scope}의 개별 설정을 지우고 전체 설정을 따르게 할까요?`)) return
+    const parent = sourceLabel(sourceOf(parentOf(t.scope)))
+    if (!confirm(`${scopeLabel()}의 따로 정한 설정을 지우고 ${parent}을 따르게 할까요?`)) return
     try {
-      await deleteDoc(doc(db, 'tutorConfig', classDocId(t.scope)))
-      t.configs.delete(classDocId(t.scope))
+      await deleteDoc(doc(db, 'tutorConfig', docIdOf(t.scope)))
+      t.configs.delete(docIdOf(t.scope))
       loadDraft()
-      toast({ icon: 'check', tone: 'green', title: `${t.scope}은(는) 이제 전체 설정을 따라요` })
+      toast({ icon: 'check', tone: 'green', title: `${scopeLabel()}${t.scope.startsWith('student:') ? '은' : '은(는)'} 이제 ${parent}을 따라요` })
     } catch (err) {
       console.error(err)
-      toast({ icon: 'alert', tone: 'rose', title: '반 설정을 지우지 못했어요', body: err.message })
+      toast({ icon: 'alert', tone: 'rose', title: '설정을 지우지 못했어요', body: err.message })
     }
     render()
   }
 
-  const scopeLabel = (scope = t.scope) => (scope === GLOBAL ? '전체 학생' : scope)
+  /** 범위 바꾸기 (적용하지 않은 변경이 있으면 확인) */
+  function changeScope(key) {
+    if (key === t.scope) return true
+    if (isDirty() && !confirm('적용하지 않은 변경이 있어요. 버리고 다른 대상으로 바꿀까요?')) return false
+    const sc = parseScope(key)
+    if (sc.kind !== 'global') t.lastPick[sc.kind] = key
+    loadDraft(key)
+    render()
+    return true
+  }
+
+  /** 범위 종류(전체 · 반별 · 학생별)를 고르면 그 종류의 대상 하나를 고름 */
+  function defaultKeyOf(kind) {
+    if (kind === 'global') return GLOBAL
+    const last = t.lastPick[kind]
+    if (last && validScope(last)) return last
+    const overridden = overrideKeys().find((k) => parseScope(k).kind === kind)
+    if (overridden && validScope(overridden)) return overridden
+    if (kind === 'class') {
+      const filter = deps.getClassFilter()
+      const groups = deps.groupNames()
+      const g = groups.includes(filter) ? filter : groups[0]
+      return g ? classKey(g) : null
+    }
+    const first = sortedStudents()[0]
+    return first ? studentKey(first.uid) : null
+  }
+
+  /** 반 → 번호 → 이름 순 학생 목록 */
+  function sortedStudents() {
+    const m = meta()
+    return [...deps.getRawStudents()].sort((a, b) => {
+      const ga = m.get(a.uid)?.group || '\uffff'
+      const gb = m.get(b.uid)?.group || '\uffff'
+      if (ga !== gb) return ga.localeCompare(gb, 'ko', { numeric: true })
+      const na = m.get(a.uid)?.number ?? 9999
+      const nb = m.get(b.uid)?.number ?? 9999
+      return na - nb || a.name.localeCompare(b.name, 'ko')
+    })
+  }
 
   // ---------- 렌더링 ----------
 
@@ -236,30 +351,84 @@ export function createTutorAdmin(deps) {
   }
 
   function renderScope() {
-    const select = $('tutor-scope')
-    const groups = deps.groupNames()
-    if (t.scope !== GLOBAL && !groups.includes(t.scope)) loadDraft(GLOBAL)
-    const html = [
-      `<option value="${GLOBAL}">전체 학생 (기본 설정)</option>`,
-      ...groups.map((g) => `<option value="${esc(g)}">${esc(g)}${hasOverride(g) ? ' · 개별 설정' : ''}</option>`),
-    ].join('')
-    if (select.innerHTML !== html) select.innerHTML = html
-    select.value = t.scope
+    if (!validScope(t.scope)) loadDraft(GLOBAL)
+    const sc = parseScope(t.scope)
+    const overrides = overrideKeys()
+    const countOf = (kind) => overrides.filter((k) => parseScope(k).kind === kind).length
 
+    // 범위 종류
+    const kinds = SCOPE_KINDS.map(({ kind, label }) => {
+      const n = kind === 'global' ? 0 : countOf(kind)
+      const on = kind === sc.kind
+      return `<button type="button" class="seg-btn" role="radio" data-tutor-kind="${kind}" aria-checked="${on}" aria-selected="${on}" title="${kind === 'global' ? '모든 학생의 기본 설정' : kind === 'class' ? '반마다 따로 설정' : '학생 한 명만 따로 설정'}">${label}${n ? `<b class="tutor-kind-n">${n}</b>` : ''}</button>`
+    }).join('')
+    if ($('tutor-scope-kind').innerHTML !== kinds) $('tutor-scope-kind').innerHTML = kinds
+
+    // 대상 (반 · 학생)
+    const target = $('tutor-scope-target')
+    const select = $('tutor-scope')
+    target.hidden = sc.kind === 'global'
+    let html = ''
+    if (sc.kind === 'class') {
+      const groups = deps.groupNames()
+      html = groups.length
+        ? groups.map((g) => `<option value="${esc(classKey(g))}">${esc(g)}${hasOverride(classKey(g)) ? ' · 따로 설정' : ''}</option>`).join('')
+        : '<option value="" disabled selected>반이 없어요</option>'
+    } else if (sc.kind === 'student') {
+      const byGroup = new Map()
+      for (const st of sortedStudents()) {
+        const g = groupOf(st.uid) || '반 미지정'
+        if (!byGroup.has(g)) byGroup.set(g, [])
+        byGroup.get(g).push(st)
+      }
+      html = [...byGroup]
+        .map(
+          ([g, list]) =>
+            `<optgroup label="${esc(g)}">${list
+              .map((st) => {
+                const no = meta().get(st.uid)?.number
+                return `<option value="${esc(studentKey(st.uid))}">${no ? `${no}번 ` : ''}${esc(st.name)}${hasOverride(studentKey(st.uid)) ? ' · 개별 설정' : ''}</option>`
+              })
+              .join('')}</optgroup>`,
+        )
+        .join('')
+      if (!html) html = '<option value="" disabled selected>학생이 없어요</option>'
+    }
+    if (select.innerHTML !== html) select.innerHTML = html
+    if (sc.kind !== 'global') select.value = t.scope
+
+    // 안내
     const note = $('tutor-scope-note')
-    const overridden = overriddenGroups()
-    if (t.scope === GLOBAL) {
-      note.hidden = !overridden.length
-      note.innerHTML = overridden.length
-        ? `${icon('alert')}<span><b>${overridden.map(esc).join(', ')}</b>은(는) 반별 설정이 있어 이 기본 설정 대신 반 설정이 적용돼요.</span>`
-        : ''
-    } else if (hasOverride(t.scope)) {
-      note.hidden = false
-      note.innerHTML = `${icon('users')}<span><b>${esc(t.scope)}</b>만 따로 설정했어요 (학생 ${studentsOf(t.scope).length}명). 전체 설정을 바꿔도 이 반에는 적용되지 않아요.</span>
-        <button type="button" class="btn btn-sm" data-tutor-action="remove-override">전체 설정 따르기</button>`
+    const chips = (keys) =>
+      keys
+        .map((k) => {
+          const kind = parseScope(k).kind
+          return `<button type="button" class="tutor-scope-chip is-${kind}" data-tutor-goto="${esc(k)}">${icon(kind === 'class' ? 'users' : 'user-check')}${esc(kind === 'class' ? parseScope(k).group : studentById(parseScope(k).uid)?.name ?? '학생')}</button>`
+        })
+        .join('')
+    const order = '<small class="tutor-scope-order">적용 순서: 학생 개별 설정 → 반 설정 → 전체 설정</small>'
+    note.hidden = false
+    if (sc.kind === 'global') {
+      const valid = overrides.filter(validScope)
+      note.innerHTML = valid.length
+        ? `${icon('alert')}<span>아래 대상은 따로 정한 설정이 있어 이 기본 설정 대신 각자의 설정이 적용돼요.<span class="tutor-scope-chips">${chips(valid)}</span>${order}</span>`
+        : `${icon('users')}<span>모든 학생에게 적용되는 기본 설정이에요. 반이나 학생 한 명만 다르게 하려면 위에서 <b>반별</b> · <b>학생별</b>을 고르세요.${order}</span>`
+    } else if (sc.kind === 'class') {
+      const members = new Set(studentsOf(t.scope).map((st) => st.uid))
+      const personal = overrides.filter((k) => parseScope(k).kind === 'student' && members.has(parseScope(k).uid))
+      const personalNote = personal.length ? `<span class="tutor-scope-chips"><em>개별 설정이 있어 반 설정이 적용되지 않는 학생</em>${chips(personal)}</span>` : ''
+      note.innerHTML = hasOverride(t.scope)
+        ? `${icon('users')}<span><b>${esc(sc.group)}</b>만 따로 설정했어요 (학생 ${members.size}명). 전체 설정을 바꿔도 이 반에는 적용되지 않아요.${personalNote}</span>
+          <button type="button" class="btn btn-sm" data-tutor-action="remove-override">전체 설정 따르기</button>`
+        : `${icon('users')}<span><b>${esc(sc.group)}</b>은(는) 지금 전체 설정을 따르고 있어요. 여기서 바꾸고 적용하면 <b>이 반만</b> 따로 설정돼요.${personalNote}</span>`
     } else {
-      note.hidden = false
-      note.innerHTML = `${icon('users')}<span><b>${esc(t.scope)}</b>은(는) 지금 전체 설정을 따르고 있어요. 여기서 바꾸고 적용하면 <b>이 반만</b> 따로 설정돼요.</span>`
+      const st = studentById(sc.uid)
+      const where = groupOf(sc.uid) ? `${esc(groupOf(sc.uid))} · ` : ''
+      const name = `<b>${esc(st?.name ?? '학생')}</b> <small>(${where}${esc(st?.email ?? '')})</small>`
+      note.innerHTML = hasOverride(t.scope)
+        ? `${icon('user-check')}<span>${name} 학생만 따로 설정했어요. 반 · 전체 설정을 바꿔도 이 학생에게는 적용되지 않아요.</span>
+          <button type="button" class="btn btn-sm" data-tutor-action="remove-override">${esc(sourceLabel(sourceOf(parentOf(t.scope))))} 따르기</button>`
+        : `${icon('user-check')}<span>${name} 학생은 지금 <b>「${esc(sourceLabel(sourceOf(t.scope)))}」</b>을 따르고 있어요. 여기서 바꾸고 적용하면 <b>이 학생만</b> 따로 설정돼요.</span>`
     }
   }
 
@@ -353,7 +522,15 @@ export function createTutorAdmin(deps) {
     const dirty = isDirty()
     const el = $('tutor-save-state')
     el.dataset.state = t.saving ? 'saving' : dirty ? 'dirty' : 'saved'
-    el.textContent = t.saving ? '적용 중…' : dirty ? '적용하지 않은 변경 있음' : t.configs.has(docIdOf(t.scope)) ? '학생 튜터에 적용됨' : '기본값 사용 중'
+    el.textContent = t.saving
+      ? '적용 중…'
+      : dirty
+        ? '적용하지 않은 변경 있음'
+        : t.configs.has(docIdOf(t.scope))
+          ? '학생 튜터에 적용됨'
+          : t.scope === GLOBAL
+            ? '기본값 사용 중'
+            : `${sourceLabel(sourceOf(t.scope))} 따르는 중`
     $('tutor-save').disabled = t.saving || !dirty
     $('tutor-revert').disabled = t.saving || !dirty
   }
@@ -441,7 +618,8 @@ export function createTutorAdmin(deps) {
     const off = [...t.configs.entries()].filter(([, d]) => d.enabled === false)
     const badge = $('tab-tutor-badge')
     badge.hidden = !off.length
-    badge.title = off.length ? `AI 튜터가 꺼진 대상: ${off.map(([id, d]) => (id === GLOBAL ? '전체 학생' : d.group)).join(', ')}` : ''
+    const nameOf = ([id, d]) => (id === GLOBAL ? '전체 학생' : d.scope === 'student' ? (studentById(d.uid)?.name ?? '학생') : d.group)
+    badge.title = off.length ? `AI 튜터가 꺼진 대상: ${off.map(nameOf).join(', ')}` : ''
   }
 
   /** 입력값만 바뀌었을 때 (폼 전체를 다시 그리지 않음) */
@@ -471,12 +649,17 @@ export function createTutorAdmin(deps) {
 
   function bind() {
     $('tutor-scope').addEventListener('change', (e) => {
-      if (isDirty() && !confirm('적용하지 않은 변경이 있어요. 버리고 다른 대상으로 바꿀까요?')) {
-        e.target.value = t.scope
+      if (!e.target.value || !changeScope(e.target.value)) e.target.value = t.scope
+    })
+    $('tutor-scope-kind').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-tutor-kind]')
+      if (!btn) return
+      const key = defaultKeyOf(btn.dataset.tutorKind)
+      if (!key) {
+        toast({ icon: 'alert', tone: 'orange', title: btn.dataset.tutorKind === 'class' ? '아직 반이 없어요' : '아직 학생이 없어요', body: btn.dataset.tutorKind === 'class' ? '반 관리 탭에서 학생에게 반을 지정해 주세요.' : '학생이 로그인하면 고를 수 있어요.' })
         return
       }
-      loadDraft(e.target.value)
-      render()
+      changeScope(key)
     })
     $('tutor-enabled').addEventListener('change', (e) => update({ enabled: e.target.checked }, { full: true }))
     $('tutor-off-message').addEventListener('input', (e) => update({ offMessage: e.target.value }))
@@ -558,7 +741,9 @@ export function createTutorAdmin(deps) {
       }
     })
     $('tutor-scope-note').addEventListener('click', (e) => {
-      if (e.target.closest('[data-tutor-action="remove-override"]')) removeOverride()
+      if (e.target.closest('[data-tutor-action="remove-override"]')) return removeOverride()
+      const go = e.target.closest('[data-tutor-goto]')
+      if (go) changeScope(go.dataset.tutorGoto)
     })
     $('tutor-prompt-lesson').addEventListener('change', (e) => {
       t.promptLesson = e.target.value
@@ -578,6 +763,10 @@ export function createTutorAdmin(deps) {
   return {
     subscribe,
     render,
+    /** 학생 상세 등에서: 이 학생의 개별 설정 열기 */
+    openStudent(uid) {
+      return changeScope(studentKey(uid))
+    },
     /** 학생·반 정보가 바뀔 때마다 (renderAll) */
     sync() {
       syncClassMembers()

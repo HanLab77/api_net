@@ -1,18 +1,19 @@
 // 학생 화면: 교사가 정한 AI 튜터 운영 정책을 실시간으로 받아 적용
 // - tutorConfig/global : 전체 학생 공통 설정
 // - tutorConfig/class_* : 반별 설정 (uids에 내 uid가 있으면 전체 설정 대신 적용)
+// - tutorConfig/student_{uid} : 나만의 개별 설정 (반 · 전체 설정보다 우선)
 import { collection, doc, onSnapshot, query, where } from 'firebase/firestore'
 import { db } from './firebaseConfig.js'
 import { DEFAULT_TUTOR_CONFIG, normalizeTutorConfig } from './tutorPolicy.js'
 
 let globalConfig = null
-let classConfig = null
+let classConfig = null // 반 설정 또는 개별 설정 (개별 설정이 우선)
 let current = normalizeTutorConfig(DEFAULT_TUTOR_CONFIG)
 const listeners = new Set()
 
 function update() {
   const source = classConfig ?? globalConfig
-  current = { ...normalizeTutorConfig(source ?? DEFAULT_TUTOR_CONFIG), scope: classConfig ? 'class' : 'global', group: classConfig?.group ?? '' }
+  current = { ...normalizeTutorConfig(source ?? DEFAULT_TUTOR_CONFIG), scope: classConfig?.scope ?? 'global', group: classConfig?.group ?? '' }
   for (const fn of listeners) fn(current)
 }
 
@@ -39,8 +40,11 @@ export function startTutorConfig(uid) {
   onSnapshot(
     query(collection(db, 'tutorConfig'), where('uids', 'array-contains', uid)),
     (snap) => {
-      // 여러 반에 들어 있으면 가장 최근에 저장한 설정을 사용
-      const docs = snap.docs.map((d) => d.data()).sort((a, b) => (b.updatedAt?.toMillis?.() ?? 0) - (a.updatedAt?.toMillis?.() ?? 0))
+      // 개별 설정 → 반 설정 순. 같은 종류가 여럿이면 가장 최근에 저장한 설정
+      const rank = (d) => (d.scope === 'student' ? 0 : 1)
+      const docs = snap.docs
+        .map((d) => d.data())
+        .sort((a, b) => rank(a) - rank(b) || (b.updatedAt?.toMillis?.() ?? 0) - (a.updatedAt?.toMillis?.() ?? 0))
       classConfig = docs[0] ?? null
       update()
     },

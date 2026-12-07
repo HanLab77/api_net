@@ -201,9 +201,10 @@
             <div class="card-head tutor-head">
               <h2 class="card-title" id="tutor-title"><span class="card-icon tone-purple"><svg class="icon"><use href="#i-bot"></use></svg></span>AI 튜터 관리</h2>
               <div class="tutor-tools">
-                <label class="class-select" title="설정을 적용할 대상">
+                <div class="seg tutor-scope-kind" id="tutor-scope-kind" role="radiogroup" aria-label="정책 적용 범위"></div>
+                <label class="class-select" id="tutor-scope-target" title="설정을 적용할 반 또는 학생" hidden>
                   <svg class="icon"><use href="#i-users"></use></svg>
-                  <select id="tutor-scope" aria-label="설정 대상"></select>
+                  <select id="tutor-scope" aria-label="설정 대상 (반 또는 학생)"></select>
                 </label>
                 <span class="tutor-save-state" id="tutor-save-state" data-state="saved">저장됨</span>
                 <button class="btn btn-sm" id="tutor-revert" type="button" disabled>

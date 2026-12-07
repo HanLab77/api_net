@@ -120,6 +120,7 @@ service cloud.firestore {
     // AI 튜터 운영 정책 (교사 대시보드 'AI 튜터' 탭)
     // - global: 로그인한 모든 학생이 읽음
     // - class_*: 그 반 학생(uids)만 읽음 · 전체 설정 대신 적용
+    // - student_{uid}: 그 학생만 읽음 · 반 · 전체 설정보다 우선
     match /tutorConfig/{id} {
       allow read: if isAdmin()
         || (signedIn() && (id == 'global' || request.auth.uid in resource.data.uids));
@@ -129,7 +130,7 @@ service cloud.firestore {
 
     function validTutorConfig(d, id) {
       return d.keys().hasOnly(['enabled', 'offMessage', 'announcement', 'hintLimit', 'maxQuestions', 'length', 'tone',
-          'examples', 'instructions', 'lessonNotes', 'scope', 'group', 'uids', 'updatedAt', 'by'])
+          'examples', 'instructions', 'lessonNotes', 'scope', 'group', 'uid', 'uids', 'updatedAt', 'by'])
         && d.enabled is bool
         && d.offMessage is string && d.offMessage.size() <= 120
         && d.announcement is string && d.announcement.size() <= 200
@@ -143,8 +144,11 @@ service cloud.firestore {
         && d.updatedAt is timestamp
         && (id == 'global'
           ? !('uids' in d)
-          : (id.matches('class_.+') && d.scope == 'class' && d.group is string && d.group.size() > 0
-            && d.uids is list && d.uids.size() <= 500));
+          : id.matches('class_.+')
+            ? (d.scope == 'class' && d.group is string && d.group.size() > 0
+              && d.uids is list && d.uids.size() <= 500)
+            : (id.matches('student_.+') && d.scope == 'student' && d.uid is string
+              && id == 'student_' + d.uid && d.uids == [d.uid]));
     }
 
     // 반 · 번호 (교사가 지정, 학생에게는 보이지 않음)

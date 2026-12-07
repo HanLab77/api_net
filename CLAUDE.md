@@ -26,7 +26,7 @@
 - `src/nudges.js`, `src/nudges.css`: 주의 환기 이벤트(뿅망치·기상 알람·집중 로켓) 학생 화면 연출 (`users/{uid}/nudges`)
 - `src/adminOverview.js`, `src/adminOverview.css`: 수업 현황 탭 (지금 수업 요약·추천 조치·진도 분포·자주 나는 오류·질문 주제·시간대별 실습량·오늘의 성과)
 - `src/adminClasses.js`, `src/adminClasses.css`: 반 관리·출석부·명부 등록 (미가입 학생 명부: Firestore `roster/{소문자 이메일}`, 첫 로그인 때 교사 대시보드가 `studentMeta`로 옮김)
-- `src/adminTutor.js`, `src/adminTutor.css`: AI 튜터 관리 탭 (켜기/끄기·수업 안내·지시·힌트/질문 제한·답변 스타일·차시별 메모·반별 설정·사용 현황). Firestore `tutorConfig/global`, 반별 `tutorConfig/class_*` (`uids`로 그 반 학생만 읽음, 교사 화면이 반 구성에 맞춰 자동 갱신)
+- `src/adminTutor.js`, `src/adminTutor.css`: AI 튜터 관리 탭 (켜기/끄기·수업 안내·지시·힌트/질문 제한·답변 스타일·차시별 메모·반별 설정·사용 현황). 적용 범위는 전체 · 반별 · 학생별이며 학생에게는 개별 → 반 → 전체 순으로 적용. Firestore `tutorConfig/global`, 반별 `tutorConfig/class_*` (`uids`로 그 반 학생만 읽음, 교사 화면이 반 구성에 맞춰 자동 갱신), 학생별 `tutorConfig/student_{uid}` (`uids: [uid]`)
 - `src/tutorPolicy.js`: 튜터 정책 기본값·프리셋·지시문 생성 (학생·교사 공용, 키 import 금지) · `src/tutorConfig.js`: 학생 화면에서 정책 실시간 구독 → `src/tutor/tutor.js`, `src/tutor/prompt.js`에 반영
 - 반·번호: Firestore `studentMeta/{uid}` (교사 전용, 학생 문서와 분리)
 - `src/firebaseConfig.js`: Firebase 초기화 (`VITE_FIREBASE_*` 환경 변수)
