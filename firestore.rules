@@ -121,10 +121,17 @@ service cloud.firestore {
     // - global: 로그인한 모든 학생이 읽음
     // - class_*: 그 반 학생(uids)만 읽음 · 전체 설정 대신 적용
     // - student_{uid}: 그 학생만 읽음 · 반 · 전체 설정보다 우선
+    // - base: 교사가 수정한 공통 지시문 ([ROLE] ~ [PROCESS]), 로그인한 모든 학생이 읽음
     match /tutorConfig/{id} {
       allow read: if isAdmin()
-        || (signedIn() && (id == 'global' || request.auth.uid in resource.data.uids));
-      allow create, update: if isAdmin() && validTutorConfig(request.resource.data, id);
+        || (signedIn() && (id == 'global' || id == 'base' || request.auth.uid in resource.data.uids));
+      allow create, update: if isAdmin() && (id == 'base'
+        ? (request.resource.data.keys().hasOnly(['prompt', 'updatedAt', 'by'])
+          && request.resource.data.prompt is string
+          && request.resource.data.prompt.size() >= 20
+          && request.resource.data.prompt.size() <= 4000
+          && request.resource.data.updatedAt is timestamp)
+        : validTutorConfig(request.resource.data, id));
       allow delete: if isAdmin() && id != 'global';
     }
 

@@ -9,6 +9,21 @@ export const TUTOR_LIMITS = {
   lessonNote: 300,
   maxQuestions: 50,
   hintMax: 2, // 튜터 지침의 [PROCESS]가 2단계까지 정의되어 있음
+  basePrompt: 4000, // 공통 지시문 ([ROLE] ~ [PROCESS])
+  basePromptMin: 20,
+}
+
+/** 공통 지시문 문서 ID (tutorConfig/base) — 전체 · 반 · 학생별 설정과 관계없이 모든 학생에게 적용 */
+export const BASE_PROMPT_DOC = 'base'
+
+/** 공통 지시문 정리 (줄 끝 공백 · 앞뒤 빈 줄 제거, 길이 제한) */
+export function normalizeBasePrompt(text) {
+  if (typeof text !== 'string') return ''
+  return text
+    .replace(/\r\n?/g, '\n')
+    .replace(/[ \t]+$/gm, '')
+    .trim()
+    .slice(0, TUTOR_LIMITS.basePrompt)
 }
 
 export const LENGTH_OPTIONS = {

@@ -302,6 +302,13 @@
                 </section>
                 <details class="tutor-block tutor-prompt">
                   <summary><svg class="icon"><use href="#i-code"></use></svg>튜터에게 전달되는 지시문 보기</summary>
+                  <div class="tutor-base-bar">
+                    <span class="tutor-base-state" id="tutor-base-state"></span>
+                    <button class="btn btn-sm btn-primary" id="tutor-base-edit" type="button">
+                      <svg class="icon"><use href="#i-pencil"></use></svg><span>공통 지시문 수정</span>
+                    </button>
+                  </div>
+                  <p class="tutor-help tutor-base-legend"><i class="lg-base"></i>공통 지시문 (수정 가능) <i class="lg-set"></i>위 설정으로 바뀌는 부분 · 나머지는 질문할 때 자동으로 채워져요</p>
                   <label class="tutor-prompt-lesson">
                     <span>차시</span>
                     <select id="tutor-prompt-lesson"></select>
@@ -584,6 +591,42 @@
           </div>
         </div>
       </form>
+    </dialog>
+
+    <!-- AI 튜터 공통 지시문 수정 -->
+    <dialog class="dialog tutor-base-dialog" id="tutor-base-dialog" aria-labelledby="tutor-base-title">
+      <div class="dialog-head">
+        <div>
+          <h2 id="tutor-base-title">공통 지시문 수정</h2>
+          <p>모든 학생의 AI 튜터에 들어가는 기본 지침이에요. 전체 · 반별 · 학생별 설정과 관계없이 함께 적용돼요.</p>
+        </div>
+        <button class="icon-btn" type="button" data-tb-close aria-label="닫기">
+          <svg class="icon"><use href="#i-x"></use></svg>
+        </button>
+      </div>
+      <div class="dialog-body tb-body">
+        <div class="tb-auto">
+          <svg class="icon"><use href="#i-bulb"></use></svg>
+          <p>
+            <b>여기서 고치는 부분:</b> 역할·목표·규칙·진행 순서 ([ROLE] ~ [PROCESS])<br />
+            <b>자동으로 붙는 부분:</b> [답변 형식] (답변 스타일 설정) · [학생 코드 확인 방법] · [선생님의 추가 지시] · [현재 수업 정보] · [힌트 상태] · [학생의 현재 코드] · [최근 실행 결과]
+          </p>
+        </div>
+        <div class="tb-sections" id="tutor-base-sections" aria-label="항목 확인"></div>
+        <ul class="tb-warn" id="tutor-base-warn" hidden></ul>
+        <textarea class="tb-input" id="tutor-base-input" rows="18" maxlength="4000" spellcheck="false" aria-label="공통 지시문"></textarea>
+        <span class="tutor-count" id="tutor-base-count"></span>
+      </div>
+      <div class="ps-foot">
+        <button class="btn btn-sm btn-ghost-muted" type="button" id="tutor-base-default">
+          <svg class="icon"><use href="#i-rotate"></use></svg><span>기본 지시문으로</span>
+        </button>
+        <span class="ps-state" id="tutor-base-state-edit"></span>
+        <button class="btn btn-sm" type="button" data-tb-close>취소</button>
+        <button class="btn btn-sm btn-primary" type="button" id="tutor-base-save">
+          <svg class="icon"><use href="#i-send"></use></svg><span>모든 학생에게 적용</span>
+        </button>
+      </div>
     </dialog>
 
     <!-- 집중 순찰 설정 -->

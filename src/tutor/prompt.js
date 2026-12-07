@@ -71,8 +71,10 @@ export function buildInstructions(ctx) {
       : `- 같은 문제에서 막힌 횟수: ${stuck}회`
 
   const directive = teacherDirectiveText(policy, lesson)
+  // 교사가 대시보드에서 수정한 공통 지시문이 있으면 그것을, 없으면 기본 지시문을 사용
+  const base = policy.basePrompt?.trim() || TUTOR_PROMPT
 
-  return `${TUTOR_PROMPT}
+  return `${base}
 
 ${outputRulesText(policy)}
 

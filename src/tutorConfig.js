@@ -2,18 +2,20 @@
 // - tutorConfig/global : 전체 학생 공통 설정
 // - tutorConfig/class_* : 반별 설정 (uids에 내 uid가 있으면 전체 설정 대신 적용)
 // - tutorConfig/student_{uid} : 나만의 개별 설정 (반 · 전체 설정보다 우선)
+// - tutorConfig/base : 교사가 수정한 공통 지시문 ([ROLE] ~ [PROCESS], 모든 학생 공통)
 import { collection, doc, onSnapshot, query, where } from 'firebase/firestore'
 import { db } from './firebaseConfig.js'
-import { DEFAULT_TUTOR_CONFIG, normalizeTutorConfig } from './tutorPolicy.js'
+import { BASE_PROMPT_DOC, DEFAULT_TUTOR_CONFIG, normalizeBasePrompt, normalizeTutorConfig } from './tutorPolicy.js'
 
 let globalConfig = null
 let classConfig = null // 반 설정 또는 개별 설정 (개별 설정이 우선)
+let basePrompt = '' // 교사가 수정한 공통 지시문 ('' = 기본 지시문)
 let current = normalizeTutorConfig(DEFAULT_TUTOR_CONFIG)
 const listeners = new Set()
 
 function update() {
   const source = classConfig ?? globalConfig
-  current = { ...normalizeTutorConfig(source ?? DEFAULT_TUTOR_CONFIG), scope: classConfig?.scope ?? 'global', group: classConfig?.group ?? '' }
+  current = { ...normalizeTutorConfig(source ?? DEFAULT_TUTOR_CONFIG), scope: classConfig?.scope ?? 'global', group: classConfig?.group ?? '', basePrompt }
   for (const fn of listeners) fn(current)
 }
 
@@ -33,6 +35,14 @@ export function startTutorConfig(uid) {
     doc(db, 'tutorConfig', 'global'),
     (snap) => {
       globalConfig = snap.exists() ? snap.data() : null
+      update()
+    },
+    warn,
+  )
+  onSnapshot(
+    doc(db, 'tutorConfig', BASE_PROMPT_DOC),
+    (snap) => {
+      basePrompt = snap.exists() ? normalizeBasePrompt(snap.data().prompt) : ''
       update()
     },
     warn,

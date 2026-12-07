@@ -8,7 +8,9 @@ import { LESSONS } from './data/lessons.js'
 import { icon } from './icons.js'
 import { toast } from './ui.js'
 import { buildInstructions } from './tutor/prompt.js'
+import { createBasePromptEditor } from './adminTutorBase.js'
 import {
+  BASE_PROMPT_DOC,
   DEFAULT_OFF_MESSAGE,
   DEFAULT_TUTOR_CONFIG,
   EXAMPLE_OPTIONS,
@@ -119,6 +121,15 @@ export function createTutorAdmin(deps) {
     promptLesson: LESSONS[0].id,
   }
 
+  // 공통 지시문 ([ROLE] ~ [PROCESS]) 편집
+  const basePrompt = createBasePromptEditor({
+    esc,
+    getAdmin: deps.getAdmin,
+    onChange: () => {
+      if (deps.isActive() && t.draft) renderPrompt()
+    },
+  })
+
   // ---------- 범위 ----------
 
   const meta = () => deps.getMeta()
@@ -199,7 +210,9 @@ export function createTutorAdmin(deps) {
       collection(db, 'tutorConfig'),
       (snap) => {
         const dirty = t.loaded && isDirty()
-        t.configs = new Map(snap.docs.map((d) => [d.id, d.data()]))
+        // 공통 지시문(base)은 적용 범위 설정과 따로 관리
+        basePrompt.set(snap.docs.find((d) => d.id === BASE_PROMPT_DOC)?.data() ?? null)
+        t.configs = new Map(snap.docs.filter((d) => d.id !== BASE_PROMPT_DOC).map((d) => [d.id, d.data()]))
         t.loaded = true
         if (!t.scope) {
           const filter = deps.getClassFilter()
@@ -577,11 +590,12 @@ export function createTutorAdmin(deps) {
       lastRunStale: false,
       hint: { requested: false, level: 0, consecutive: false, limitReached: false },
       stuck: 0,
-      policy: normalizeTutorConfig(t.draft),
+      policy: { ...normalizeTutorConfig(t.draft), basePrompt: basePrompt.current() },
     })
-    // 교사가 바꾼 부분(답변 형식 · 선생님의 추가 지시 · 힌트 상태)을 강조
-    const html = esc(text).replace(/(\[답변 형식\][\s\S]*?)(?=\n\n)|(\[선생님의 추가 지시\][\s\S]*?)(?=\n\n)/g, (m) => `<mark>${m}</mark>`)
-    $('tutor-prompt-text').innerHTML = html
+    // 공통 지시문(수정 가능)과 교사 설정이 바꾼 부분(답변 형식 · 선생님의 추가 지시)을 구분해서 표시
+    const base = basePrompt.current()
+    const rest = esc(text.slice(base.length)).replace(/(\[답변 형식\][\s\S]*?)(?=\n\n)|(\[선생님의 추가 지시\][\s\S]*?)(?=\n\n)/g, (m) => `<mark>${m}</mark>`)
+    $('tutor-prompt-text').innerHTML = `<span class="tp-base" title="공통 지시문 (수정 가능)">${esc(base)}</span>${rest}`
   }
 
   function renderUsage() {
@@ -745,6 +759,7 @@ export function createTutorAdmin(deps) {
       const go = e.target.closest('[data-tutor-goto]')
       if (go) changeScope(go.dataset.tutorGoto)
     })
+    $('tutor-base-edit').addEventListener('click', () => basePrompt.open())
     $('tutor-prompt-lesson').addEventListener('change', (e) => {
       t.promptLesson = e.target.value
       renderPrompt()
